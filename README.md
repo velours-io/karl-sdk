@@ -201,6 +201,25 @@ The pattern, the selected step and the sync are saved to
 `plugins/pocket-seq/<id>.json` a second after each change (`"id"`, default
 `pocket-seq`), and win over the config at the next start.
 
+[`examples/orbits/`](examples/orbits/): polyrhythms set by hand, one orbit
+per knob under the surface (a 4x2 block from the configurator, any block or
+the whole page by hand). A planet goes round each orbit a set number of times
+a bar, clockwise from 12 o'clock on the downbeat, and plays the orbit's note
+as it passes a marker. The marker is the knob's absolute angle, so turning it
+moves where in the cycle the note falls; `"snap"` (default 16) rounds it to
+that many places a turn, 0 leaves it free. Orbits that fire together are
+accented and linked by a line. ALT + turn sets how often (every 4 or 2 bars,
+or 1 to 16 times a bar). Hold a key and turn to edit that orbit, the label
+showing the value: NOTE (in `"scale"` from `"root"`, on into the next
+octave), OCTAVE, VELOCITY, LENGTH (5 to 100 % of the time to its next hit),
+MIDI CH, MUTE. ALT + NOTE: random notes, ALT + MUTE: unmute all. The three
+syncs work as in pocket-seq, except that the internal clock never stops: it
+is one clock for every Orbits in KARL, and PLAY starts or stops this block's
+notes on it, so blocks started apart still play in phase (the planets go on
+turning, dimmed, while stopped). Several Orbits can share a page, each with
+its own keys and `"id"`. Each orbit's settings are saved to
+`plugins/orbits/<id>.json`; the markers are where the knobs point. `"scale": "chromatic"` with `"root": 36` plays General MIDI drums.
+
 [`examples/fleet-game/`](examples/fleet-game/): a naval tower defence over
 the whole panel. Each encoder is a lighthouse on an island under the knob; its
 absolute angle aims the beam, it fires on ships inside it, and ALT + turn aims
