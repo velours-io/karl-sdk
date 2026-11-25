@@ -220,6 +220,20 @@ turning, dimmed, while stopped). Several Orbits can share a page, each with
 its own keys and `"id"`. Each orbit's settings are saved to
 `plugins/orbits/<id>.json`; the markers are where the knobs point. `"scale": "chromatic"` with `"root": 36` plays General MIDI drums.
 
+[`examples/garden/`](examples/garden/): a cellular automaton over the whole
+page, one generation per clock step (SPEED held + turn: 1/1 to 1/32). Each
+knob listens to the ring of cells around it: when `"threshold"` (default 3)
+or more cells are born there in one generation, it plays its note at its
+velocity, a little louder for each birth over the threshold, up to
+`"voices"` (default 4) knobs a generation. Turning a knob draws live cells
+along its ring at the angle it points to; ALT + turn erases. Keys: PLAY (ALT:
+sync, as in pocket-seq), SEED (random cells), CLEAR, RULE (LIFE, HIGHLIFE,
+SEEDS, DAY NIGHT, MAZE, CORAL, MOVE; ALT: back), and held + turn on a knob:
+NOTE, OCTAVE, VELOCITY, LENGTH (10 to 400 % of a generation), MIDI CH, MUTE,
+the knobs showing the value while the key is held. The cells are drawn as
+one texture updated every frame. Rule, speed, sync and each knob's settings
+are saved to `plugins/garden/<id>.json`; the cells are not.
+
 [`examples/fleet-game/`](examples/fleet-game/): a naval tower defence over
 the whole panel. Each encoder is a lighthouse on an island under the knob; its
 absolute angle aims the beam, it fires on ships inside it, and ALT + turn aims
