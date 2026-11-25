@@ -234,6 +234,24 @@ the knobs showing the value while the key is held. The cells are drawn as
 one texture updated every frame. Rule, speed, sync and each knob's settings
 are saved to `plugins/garden/<id>.json`; the cells are not.
 
+More examples, each with a README of its own in its folder:
+
+| example | footprint | what it is |
+|---|---|---|
+| [`fifths/`](examples/fifths/) | 2x2 knobs | a circle of fifths drawn around a knob that points at the key; seven keys play the diatonic chords, with extensions, inversions and latch |
+| [`drift/`](examples/drift/) | 2x2 knobs | a looping shift register melody that mutates with a CHANCE knob, from locked to chaos |
+| [`gestures/`](examples/gestures/) | 4x2 knobs | records knob motion as CC loops on the clock, drawn as wavy circles around each knob, with punch in and overdub |
+| [`morph/`](examples/morph/) | 4x2 knobs | eight snapshots of seven CCs and a knob that blends between them |
+| [`drum-grid/`](examples/drum-grid/) | page | 8 tracks by 32 steps with velocity, probability, ratchets, nudge, swing and polymeter |
+| [`chord-pads/`](examples/chord-pads/) | page | 28 keys play the chords of a key and scale, with voicings and strum |
+| [`setlist/`](examples/setlist/) | page | one key per song: program change, tempo with MIDI clock out, a count-in and the song's notes |
+| [`click/`](examples/click/) | page | a huge visual metronome with a section countdown, for drummers |
+| [`midi-scope/`](examples/midi-scope/) | page | incoming notes as a piano roll, CC graphs, a message log and clock tempo and jitter |
+| [`ear-trainer/`](examples/ear-trainer/) | page | names intervals, chords or scale degrees it plays, with scores per answer |
+| [`paddles/`](examples/paddles/) | page | a party game: each knob swings a paddle round its core, and every hit plays a note |
+| [`labyrinth/`](examples/labyrinth/) | page | two knobs tilt a maze; the ball plays notes on the walls it hits |
+| [`rhythm/`](examples/rhythm/) | page | notes fall toward the bottom knobs; flick a knob on time to play the beat |
+
 [`examples/fleet-game/`](examples/fleet-game/): a naval tower defence over
 the whole panel. Each encoder is a lighthouse on an island under the knob; its
 absolute angle aims the beam, it fires on ships inside it, and ALT + turn aims
