@@ -30,8 +30,15 @@ namespace drumgrid
         std::string id = "drum-grid";
         Sync sync = Sync::INTERNAL;
         float bpm = 120;
+        // Percent, see MAX_SWING.
+        int swing = 10;
         int port = 0;
         int channel = 10;
+        // Per track, 0 = channel above. Lets one grid play several Live tracks.
+        std::array<int, TRACKS> channels{};
+        // Per track, "x...x..." (x on, X accent, . off, | ignored): replaces
+        // the default groove when nothing is saved. Its length is the track's.
+        std::array<std::string, TRACKS> patterns;
         std::array<std::string, TRACKS> names{"KICK", "SNARE", "CLAP", "CH", "OH", "TOM", "RIM", "PERC"};
         // General MIDI drums.
         std::array<int, TRACKS> notes{36, 38, 39, 42, 46, 45, 37, 56};
@@ -54,6 +61,7 @@ namespace drumgrid
         std::string name;
         osg::Vec4 color;
         int note = 36;
+        int channel = 10;
         // Steps before it loops, 1..STEPS: tracks of different lengths drift
         // against each other.
         int length = STEPS;
@@ -158,6 +166,8 @@ namespace drumgrid
     private:
         void layout();
         void defaultGroove();
+        // The config's patterns, false when it gives none.
+        bool configGroove();
         void buildScene();
         void handleKeys(const karl::sdk::Input &input);
         void handleKnobs(const karl::sdk::Input &input, float dt);
@@ -201,7 +211,7 @@ namespace drumgrid
         int _cursorTrack = 0;
         int _cursorStep = 0;
         // Percent: odd 16ths wait this share of half a 16th.
-        int _swing = 10;
+        int _swing;
         float _bpm = 120;
 
         // The grid: rows one side key high, the knobs on every other line

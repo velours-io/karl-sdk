@@ -64,8 +64,11 @@ stopped.
 |---|---|---|
 | `sync` | `internal` | `internal`, `midi` or `live` |
 | `bpm` | 120 | internal tempo |
+| `swing` | 10 | 0 to 75 % |
 | `trackNames` | `KICK SNARE CLAP CH OH TOM RIM PERC` | separated by spaces or commas |
 | `trackNotes` | `36 38 39 42 46 45 37 56` | one MIDI note per track |
+| `trackChannels` | empty | one MIDI channel per track, so one grid can play several Live tracks; tracks left out use `midiChannel` |
+| `trackPatterns` | empty | one pattern per track, used when nothing is saved: `x` on, `X` accent, `.` off, `\|` groups bars; its length is the track's length. Replaces the default groove |
 | `midiPort` | 0 | |
 | `midiChannel` | 10 | |
 | `id` | `drum-grid` | names the saved file, so two Drum Grids keep their own |
@@ -73,4 +76,4 @@ stopped.
 The pattern, the notes, lengths, volumes, mutes, swing, tempo and sync are
 saved in the plugin's data folder and win over the options on the next
 start. Delete the saved file to go back to the options and the default
-groove. `names` and `notes` written by hand as arrays of strings also work.
+groove (or `trackPatterns`). `names` and `notes` written by hand as arrays of strings also work.

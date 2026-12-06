@@ -232,7 +232,7 @@ void Mesh::commit()
 }
 
 DrumGrid::DrumGrid(const karl::sdk::Host *host, osg::Group *root, const Config &config)
-    : _host(host), _config(config), _scene(new osg::Group), _bpm(config.bpm), _sync(config.sync)
+    : _host(host), _config(config), _scene(new osg::Group), _bpm(config.bpm), _sync(config.sync), _swing(config.swing)
 {
     root->addChild(_scene);
     osg::StateSet *state = _scene->getOrCreateStateSet();
@@ -248,9 +248,10 @@ DrumGrid::DrumGrid(const karl::sdk::Host *host, osg::Group *root, const Config &
     {
         _tracks[t].name = config.names[t];
         _tracks[t].note = config.notes[t];
+        _tracks[t].channel = config.channels[t] > 0 ? config.channels[t] : config.channel;
         _tracks[t].color = hsv(HUES[t], 0.7f, 1.0f);
     }
-    if (!load())
+    if (!load() && !configGroove())
     {
         defaultGroove();
     }
@@ -358,6 +359,33 @@ void DrumGrid::defaultGroove()
     set(6, {10, 26}, 75, 70);
     set(7, {2, 5, 9}, 75, 80);
     _tracks[7].length = 12;
+}
+
+bool DrumGrid::configGroove()
+{
+    bool any = false;
+    for (int t = 0; t < TRACKS; t++)
+    {
+        int s = 0;
+        for (char c : _config.patterns[t])
+        {
+            if (c == '|' || s >= STEPS)
+            {
+                continue;
+            }
+            if (c == 'x' || c == 'X')
+            {
+                _tracks[t].steps[s] = {true, c == 'X' ? 120 : 100, 100, 1, 0};
+            }
+            s++;
+        }
+        if (s > 0)
+        {
+            _tracks[t].length = s;
+            any = true;
+        }
+    }
+    return any;
 }
 
 void DrumGrid::buildScene()
@@ -835,7 +863,7 @@ void DrumGrid::play(Track &track, int velocity, float seconds)
     noteOff(track);
     track.sounding = track.note;
     track.gateLeft = seconds;
-    _host->sendNote(_host, _config.port, _config.channel, track.sounding, velocity);
+    _host->sendNote(_host, _config.port, track.channel, track.sounding, velocity);
 }
 
 // Heard while editing, when nothing runs.
@@ -854,7 +882,7 @@ void DrumGrid::noteOff(Track &track)
     {
         return;
     }
-    _host->sendNote(_host, _config.port, _config.channel, track.sounding, 0);
+    _host->sendNote(_host, _config.port, track.channel, track.sounding, 0);
     track.sounding = -1;
 }
 
