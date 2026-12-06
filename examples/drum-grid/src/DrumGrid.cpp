@@ -105,6 +105,12 @@ namespace
     const osg::Vec4 OUTSIDE(0.035f, 0.036f, 0.045f, 1.0f);
     const osg::Vec4 PILL(0.02f, 0.02f, 0.03f, 0.88f);
 
+    constexpr float COUNTER_WIDTH = 110.0f;
+    constexpr float COUNTER_HEIGHT = 115.0f;
+    constexpr float COUNTER_SIZE = 75.0f;
+    constexpr float DOT_SIZE = 9.0f;
+    constexpr float DOT_GAP = 7.0f;
+
     // One hue per track, kick warm to percussion pink.
     const float HUES[TRACKS] = {0.0f, 0.08f, 0.15f, 0.3f, 0.45f, 0.58f, 0.7f, 0.85f};
 
@@ -279,6 +285,7 @@ DrumGrid::DrumGrid(const karl::sdk::Host *host, osg::Group *root, const Config &
     _play.key = claim(host, _play.role, Edge::TOP, _play.fallbackSlot, _play.span);
     _toggle.key = claim(host, _toggle.role, Edge::TOP, _toggle.fallbackSlot, _toggle.span);
     _clear.key = claim(host, _clear.role, Edge::TOP, _clear.fallbackSlot, _clear.span);
+    _metro.key = claim(host, _metro.role, Edge::TOP, _metro.fallbackSlot, _metro.span);
     for (int t = 0; t < TRACKS; t++)
     {
         Track &track = _tracks[t];
@@ -432,6 +439,19 @@ void DrumGrid::buildScene()
         texts->addChild(knob.readout);
     }
     _scene->addChild(texts);
+
+    _counter = new osg::Group;
+    auto box = new osg::Geode;
+    box->getOrCreateStateSet()->setRenderBinDetails(4, "RenderBin");
+    _counterMesh.create(GL_TRIANGLES);
+    box->addDrawable(_counterMesh.geometry);
+    _counter->addChild(box);
+    _beatText = _host->makeText(_host, "1", COUNTER_SIZE, karl::sdk::Font::BOLD);
+    _beatText->setAlignment(osgText::Text::CENTER_CENTER);
+    _beatText->setPosition(osg::Vec3(_host->width / 2, _host->height / 2 + 10, 0));
+    _beatText->getOrCreateStateSet()->setRenderBinDetails(5, "RenderBin");
+    _counter->addChild(_beatText);
+    _scene->addChild(_counter);
 }
 
 void DrumGrid::frame(const Input &input, float dt)
@@ -439,6 +459,7 @@ void DrumGrid::frame(const Input &input, float dt)
     handleKeys(input);
     handleKnobs(input, dt);
     draw();
+    drawCounter();
     refreshTexts();
     refreshKeys(input);
 }
@@ -459,6 +480,11 @@ void DrumGrid::handleKeys(const Input &input)
     if (pushed(input, _toggle.key))
     {
         toggleStep();
+    }
+    if (pushed(input, _metro.key))
+    {
+        _metronome = !_metronome;
+        markDirty();
     }
     if (pushed(input, _clear.key))
     {
@@ -1001,6 +1027,7 @@ bool DrumGrid::load()
     }
     _bpm = std::clamp(data.value("bpm", _bpm), 20.0f, 300.0f);
     _swing = std::clamp(data.value("swing", _swing), 0, MAX_SWING);
+    _metronome = data.value("metronome", _metronome);
 
     const auto &tracks = data["tracks"];
     for (size_t t = 0; t < tracks.size() && t < TRACKS; t++)
@@ -1062,7 +1089,7 @@ void DrumGrid::save()
                           {"steps", steps}});
     }
     const nlohmann::json data = {
-        {"version", 1}, {"sync", syncName(_sync)}, {"bpm", _bpm}, {"swing", _swing}, {"tracks", tracks}};
+        {"version", 1}, {"sync", syncName(_sync)}, {"bpm", _bpm}, {"swing", _swing}, {"metronome", _metronome}, {"tracks", tracks}};
 
     const std::string path = storagePath();
     const std::string temporary = path + ".tmp";
@@ -1178,6 +1205,39 @@ void DrumGrid::draw()
     _lines.commit();
 }
 
+void DrumGrid::drawCounter()
+{
+    _counter->setNodeMask(_metronome ? ~0u : 0u);
+    if (!_metronome)
+    {
+        return;
+    }
+    const bool running = isRunning() && _beats >= 0;
+    const int beat = running ? static_cast<int>(static_cast<long long>(std::floor(_beats)) % 4) : 0;
+    const osg::Vec4 hue = beat == 0 ? AMBER : TEXT;
+    const osg::Vec4 lit = running ? mix(hue, WHITE, _beatFlash) : DIM_TEXT;
+
+    const float cx = _host->width / 2, cy = _host->height / 2;
+    _counterMesh.clear();
+    _counterMesh.quad(cx - COUNTER_WIDTH / 2, cy - COUNTER_HEIGHT / 2, cx + COUNTER_WIDTH / 2, cy + COUNTER_HEIGHT / 2, PILL);
+    const float dotsWidth = 4 * DOT_SIZE + 3 * DOT_GAP;
+    const float dotY = cy - COUNTER_HEIGHT / 2 + 14;
+    for (int b = 0; b < 4; b++)
+    {
+        const float x = cx - dotsWidth / 2 + b * (DOT_SIZE + DOT_GAP);
+        const osg::Vec4 color = running && b == beat ? lit : scaled(b == 0 ? AMBER : TEXT, 0.22f);
+        _counterMesh.quad(x, dotY, x + DOT_SIZE, dotY + DOT_SIZE, color);
+    }
+    _counterMesh.commit();
+
+    if (beat != _shownBeat)
+    {
+        _shownBeat = beat;
+        _beatText->setText(std::to_string(beat + 1));
+    }
+    _beatText->setColor(lit);
+}
+
 std::string DrumGrid::readoutOf(Param param) const
 {
     const Track &track = _tracks[_cursorTrack];
@@ -1265,6 +1325,8 @@ void DrumGrid::refreshKeys(const Input &input)
     setKeyColor(_toggle.key, rgb(cursor.steps[_cursorStep].on ? cursor.color : IDLE_KEY), _toggle.shownColor);
     setKeyLabel(_clear.key, input.alt ? "CLEAR ALL" : "CLEAR", _clear.shownLabel);
     setKeyColor(_clear.key, rgb(IDLE_KEY), _clear.shownColor);
+    setKeyLabel(_metro.key, "METRO", _metro.shownLabel);
+    setKeyColor(_metro.key, rgb(_metronome ? AMBER : IDLE_KEY), _metro.shownColor);
 
     for (int t = 0; t < TRACKS; t++)
     {

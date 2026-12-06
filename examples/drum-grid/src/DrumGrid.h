@@ -149,8 +149,8 @@ namespace drumgrid
      * Knobs, row 0: STEP, TRACK, VELOCITY, PROBABILITY, RATCHET, NUDGE.
      * Row 1: NOTE, LENGTH (of the track), SWING, TEMPO, VOLUME, SHIFT
      * (rotates the track). Keys: PLAY (ALT: the sync), ON/OFF at the cursor,
-     * CLEAR (ALT: all), a select key per track on the left, a mute key per
-     * track on the right (ALT: solo).
+     * CLEAR (ALT: all), METRO (the bar counter), a select key per track on
+     * the left, a mute key per track on the right (ALT: solo).
      */
     class DrumGrid
     {
@@ -201,6 +201,8 @@ namespace drumgrid
         void refreshKeys(const karl::sdk::Input &input);
         void setKeyColor(int key, karl::sdk::Rgb color, uint32_t &shown);
         void setKeyLabel(int key, const std::string &label, std::string &shown);
+        // The bar counter in the middle: beats 1 to 4, beat 1 in amber.
+        void drawCounter();
 
         const karl::sdk::Host *_host;
         Config _config;
@@ -245,8 +247,14 @@ namespace drumgrid
         PressKey _play{"play", 0, 2};
         PressKey _toggle{"toggle", 2, 2};
         PressKey _clear{"clear", 4, 1};
+        PressKey _metro{"metro", 5, 1};
+        bool _metronome = false;
 
         Mesh _cells;
         Mesh _lines;
+        Mesh _counterMesh;
+        osg::ref_ptr<osg::Group> _counter;
+        osg::ref_ptr<osgText::Text> _beatText;
+        int _shownBeat = -2;
     };
 }

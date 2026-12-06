@@ -52,6 +52,7 @@ The two bottom rows of knobs are left to the page.
 | `play` (size 2) | PLAY / STOP. With ALT: cycles the sync (internal, MIDI clock, Live) | BUTTON_TOP 0 |
 | `toggle` (size 2) | turns the step at the cursor on or off; lit in the track's colour when it is on | BUTTON_TOP 2 |
 | `clear` | clears the cursor's track. With ALT: clears every track | BUTTON_TOP 4 |
+| `metro` | shows or hides the bar counter: a big 1 to 4 in the middle of the grid, beat 1 in amber, flashing on each beat. In Live sync it counts from Live's song position | BUTTON_TOP 5 |
 | `track1` to `track8` | selects the track; labelled with its name | BUTTON_LEFT 0 to 7 |
 | `mute1` to `mute8` | mutes the track. With ALT: solo | BUTTON_RIGHT 0 to 7 |
 
@@ -73,7 +74,7 @@ stopped.
 | `midiChannel` | 10 | |
 | `id` | `drum-grid` | names the saved file, so two Drum Grids keep their own |
 
-The pattern, the notes, lengths, volumes, mutes, swing, tempo and sync are
+The pattern, the notes, lengths, volumes, mutes, swing, tempo, sync and the bar counter are
 saved in the plugin's data folder and win over the options on the next
 start. Delete the saved file to go back to the options and the default
 groove (or `trackPatterns`). `names` and `notes` written by hand as arrays of strings also work.

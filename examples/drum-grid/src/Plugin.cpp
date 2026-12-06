@@ -51,7 +51,7 @@ namespace
     //     saved; x on, X accent, . off, | groups bars). "names"
     //     and "notes" as arrays of strings also do, by hand: the controls
     //     schema already has "names" as an array, for Snapshots.
-    //   "keys": {"play", "toggle", "clear", "track1".."track8", "mute1".."mute8"}.
+    //   "keys": {"play", "toggle", "clear", "metro", "track1".."track8", "mute1".."mute8"}.
     drumgrid::Config readConfig(const char *text)
     {
         drumgrid::Config config;
@@ -181,6 +181,7 @@ namespace
       {"role": "play", "label": "PLAY / STOP", "size": 2},
       {"role": "toggle", "label": "STEP ON / OFF", "size": 2},
       {"role": "clear", "label": "CLEAR TRACK", "size": 1},
+      {"role": "metro", "label": "BAR COUNTER", "size": 1},
       {"role": "track1", "label": "TRACK 1", "size": 1},
       {"role": "track2", "label": "TRACK 2", "size": 1},
       {"role": "track3", "label": "TRACK 3", "size": 1},
