@@ -106,13 +106,13 @@ you share it.
 
 ## Install
 
-In the KARL Configurator, with KARL connected over USB: Plugins, On this KARL,
-Install plugin, pick the `.so`. KARL checks it (a KARL plugin, the right ABI)
+In the KARL Configurator, with KARL connected over USB: Extensions, then
+Install from a file, pick the `.so`. KARL checks it (a KARL plugin, the right ABI)
 before it goes in, then Restart KARL loads it. Add the plugin's name to
 `plugins` in your project and its control types to a page, as above.
 
-The same screen lists what is installed, why a plugin was refused, and removes
-plugins. A plugin keeps its `dataDir()` when it is removed.
+The same screen shows which plugins are on this KARL, why one was refused, and
+removes them. A plugin keeps its `dataDir()` when it is removed.
 
 If KARL stops within 10 seconds of starting with plugins on, the next start
 skips them all and the configurator says so: remove the plugin at fault, then
