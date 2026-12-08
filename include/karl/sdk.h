@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace osg
 {
@@ -28,9 +29,11 @@ namespace osgText
 #define KARL_SDK_ABI 1
 // This header's release. The minor number grows with what the tables gain
 // (1.1: Surface::tick and Surface::clock, Live transport events; 1.2:
-// Host::configKey, Plugin::manifest, surfaces placed by knob); a KARL
-// older than a field leaves it unused, which the size checks make safe.
-#define KARL_SDK_VERSION "1.2.0"
+// Host::configKey, Plugin::manifest, surfaces placed by knob; 1.3: KARL's
+// own controls in a surface, OSC and SysEx in, edge scrolling,
+// Plugin::pages); a KARL older than a field leaves it unused, which the
+// size checks make safe.
+#define KARL_SDK_VERSION "1.3.0"
 
 #if defined(_WIN32)
 #define KARL_PLUGIN_EXPORT extern "C" __declspec(dllexport)
@@ -180,7 +183,48 @@ namespace karl::sdk
         // configurator writes it: "keys": {"play": ["BUTTON_BOTTOM", 0]}.
         // -1 when the role is not there or names no key.
         int (*configKey)(const Host *host, const char *role);
+
+        // Added in 1.3 (KARL 0.1.83). Check with KARL_HAS(host, field).
+
+        // KARL's own controls, drawn and played exactly like the ones in
+        // controls.json: `json` is one control as written there, an Encoder
+        // on a knob or a Button on a key ("link"), with its "name", "color",
+        // "min", "max", "step", "valueItems", "centered", "alt" or a
+        // MultipleEncoder's "encoders". Its "id" and those of the controls
+        // inside it are the plugin's own: every function below takes them,
+        // and Surface::controlChanged reports them. They only have to be
+        // unique within the surface. The page's own control on that knob or
+        // key goes quiet, as with a claim. False when it makes no control.
+        bool (*addControl)(const Host *host, const char *json);
+        // With the controls inside it.
+        void (*removeControl)(const Host *host, const char *id);
+        float (*controlValue)(const Host *host, const char *id);
+        // Moves it without reporting it back through controlChanged.
+        void (*setControlValue)(const Host *host, const char *id, float value);
+        void (*setControlName)(const Host *host, const char *id, const char *name);
+        void (*setControlColor)(const Host *host, const char *id, Rgb color);
+        // The value as the control shows it, in place of its own readout.
+        // Empty gives the readout back to the control.
+        void (*setControlText)(const Host *host, const char *id, const char *text);
+        // A MultipleEncoder's selected entry, 0 for the first.
+        void (*selectEntry)(const Host *host, const char *id, int index);
+        int (*selectedEntry)(const Host *host, const char *id);
+
+        // OSC in, from a target as in controls.json: what arrives on
+        // `address`, or on every address it starts with when it ends with
+        // '*', comes in through Surface::oscIn. What the target already
+        // said there comes in too, on the next frame.
+        void (*watchOsc)(const Host *host, const char *target, const char *address);
+        void (*unwatchOsc)(const Host *host, const char *target, const char *address);
+        // The configurator link is up, so OSC can reach the target. The
+        // "osc:reconnected" and "osc:disconnected" events say when it changes.
+        bool (*oscConnected)(const Host *host);
     };
+
+    // A Host field the running KARL has: it is inside the table KARL filled.
+#define KARL_HAS(table, field)                                                              \
+    ((table)->size >= offsetof(std::remove_pointer_t<decltype(table)>, field) + sizeof((table)->field) && \
+     (table)->field != nullptr)
 
     // One control type. KARL makes one instance per control of that type in
     // controls.json, and keeps it while its page exists.
@@ -207,6 +251,21 @@ namespace karl::sdk
         // a frame and only the last is passed, so derive the position from
         // the count rather than counting calls. May be null.
         void (*clock)(void *self, int tick);
+
+        // Added in 1.3 (KARL 0.1.83), each may be null.
+        // The user moved one of the surface's KARL controls (Host::addControl):
+        // `id` is the plugin's own, for an "alt" or MultipleEncoder entry too.
+        void (*controlChanged)(void *self, const char *id, float value);
+        // A whole SysEx message from a device, F0 to F7, page showing or not.
+        void (*sysexIn)(void *self, int port, const uint8_t *bytes, int length);
+        // What a watched OSC address got (Host::watchOsc): its number, or 0,
+        // and its text, or empty, as the target sent it.
+        void (*oscIn)(void *self, const char *target, const char *address, float value, const char *text);
+        // The arrows of an edge (BOTTOM: left and right, LEFT and RIGHT: up
+        // and down) scroll what the surface shows instead of the page:
+        // `direction` -1 back, 1 forward. Return true when it can go that
+        // way; move only when `apply` is true.
+        bool (*scrollEdge)(void *self, Edge edge, int direction, bool apply);
     };
 
     // Live's transport, for a surface that subscribes to it (the "ableton"
@@ -237,6 +296,11 @@ namespace karl::sdk
         // to offer the plugin's controls and place them on the grid, as JSON.
         // See README, Manifest. Without one, controls are written by hand.
         const char *manifest;
+        // Added in 1.3 (KARL 0.1.83), may be null: pages KARL adds while the
+        // plugin is on, as a JSON array of page objects in controls.json's
+        // shape, each carrying the plugin's controls. They are reached like
+        // any page (Go to page, PageLinks).
+        const char *pages;
     };
 
     // Host::configKey on a KARL that has it, else -1.

@@ -39,6 +39,11 @@ that KARL loads at startup and draws with OpenSceneGraph (OpenGL, GLSL 1.20).
 - `dataDir()` for files; write to a temporary file and rename.
 - Big keys (`claimKey(host, key, 2)`) start on even slots.
 - Text: `host->makeText` for KARL's look, held in an `osg::ref_ptr`.
+- For knobs that look like KARL's own, place KARL's controls with
+  `host->addControl(host, json)` (one control as in `controls.json`) rather
+  than drawing rings; changes come back through `Surface::controlChanged`.
+  1.3 functions: check `KARL_HAS(host, addControl)` first, and put
+  `"minKarl": "0.1.83"` in the manifest. Examples: `software/extensions/`.
 - Give the plugin a manifest (README, Manifest): footprint, key roles and
   options, so users place it from the configurator. Read keys with
   `karl::sdk::configKey(host, "<role>")`, options from the control's JSON.

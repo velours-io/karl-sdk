@@ -47,6 +47,20 @@ The SDK is for KARL only: see [LICENSE](LICENSE). Plugins you write are yours.
   `releaseEncoder` or the end of the surface. `Input` always carries all of
   them.
 - Text: `makeText` for KARL's look, or `fontPath` and plain `osgText`.
+- KARL's own controls: `addControl` places an Encoder, a Button or a
+  MultipleEncoder written as in `controls.json`, drawn and played exactly like
+  KARL's, so a plugin looks like the rest of the panel without drawing a knob.
+  Its ids are the plugin's: `controlChanged` reports a turn or a press,
+  `setControlValue`, `setControlName`, `setControlColor`, `setControlText`
+  (the readout, e.g. a dB value) and `selectEntry` change it. MIDI stays off
+  unless the JSON turns it on.
+- OSC in: `watchOsc(target, address)` (a `*` at the end watches every address
+  it starts with) brings what the target sends through `oscIn`, the configurator
+  carrying it; `sendOsc` sends. SysEx in comes through `sysexIn`.
+- Pages of its own: `Plugin::pages` is a JSON array of pages, added to the
+  project while the plugin is on, as a built-in's are.
+- `scrollEdge` answers ALT and a long press on an edge, to scroll what the
+  plugin shows.
 
 Only plain data, `const char *` and osg types cross the boundary. The tables
 are append-only, so a plugin keeps working across KARL releases until
@@ -145,8 +159,12 @@ hand in the JSON tab.
 ```
 
 - `category`: `live`, `midi`, `mixer`, `show` or `tools`.
-- `footprint`: `{"knobs": [columns, rows]}` for a block the user places, or
-  `{"page": true}` for the whole page.
+- `needs`, optional: what has to be there for it to work, one line each (a
+  device on a port, software on the computer).
+- `minKarl`, optional: the oldest KARL it works with, e.g. `"0.1.83"`.
+- `footprint`: `{"knobs": [columns, rows]}` for a block the user places,
+  `{"page": true}` for the whole page, or `{"reserved": true}` for only the
+  slots in `reserved`.
 - `keys`: the roles the configurator assigns, near the block, as `"keys"` in
   the control. `size` 2 is a big key.
 - `reserved`: slots the control always takes itself, as `[edge, slot]`, for a
@@ -170,9 +188,19 @@ hand in the JSON tab.
 - Plugins run with the app's rights. Install only what you trust.
 - `tick`, `clock` and the Live transport events need KARL 0.1.78 or later
   (`KARL_SDK_VERSION` 1.1); `configKey`, the manifest and placing by knob need
-  0.1.79 (1.2). An older KARL loads the plugin and ignores what it lacks.
+  0.1.79 (1.2); KARL's controls in a surface, OSC and SysEx in, edge scrolling
+  and `Plugin::pages` need 0.1.83 (1.3). An older KARL loads the plugin and
+  ignores what it lacks: check a 1.3 `Host` function with
+  `KARL_HAS(host, addControl)` before calling it, and set `"minKarl"` in the
+  manifest so the configurator says which KARL it needs.
 
 ## Examples
+
+The extensions Velours Devices ships are built the same way, in
+[`software/extensions/`](../extensions/) of the KARL repository: RME TotalMix
+(KARL's controls fed by OSC, edge scrolling), microKORG XL (pages of its own,
+SysEx both ways) and the step sequencer (MultipleEncoders, keys and a grid it
+draws).
 
 [`examples/pocket-seq/`](examples/pocket-seq/): a 16-step sequencer on part
 of a page, the rest of the page staying normal KARL controls. Give it a 2x2
