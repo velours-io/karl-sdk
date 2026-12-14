@@ -61,6 +61,12 @@ The SDK is for KARL only: see [LICENSE](LICENSE). Plugins you write are yours.
   project while the plugin is on, as a built-in's are.
 - `scrollEdge` answers ALT and a long press on an edge, to scroll what the
   plugin shows.
+- Live's object model: `liveCall(ns, nsid, name, args, request)` calls any
+  verb or Live API method the KARL remote script reaches (see
+  `docs/ableton-integration.md` in the KARL repository) and answers through
+  `liveReply`; `liveWatch` brings a property's changes through `liveChanged`.
+  `liveConnection` says when Live comes or goes; every watch ends then. Needs
+  the `ableton` plugin active.
 
 Only plain data, `const char *` and osg types cross the boundary. The tables
 are append-only, so a plugin keeps working across KARL releases until
@@ -189,8 +195,9 @@ hand in the JSON tab.
 - `tick`, `clock` and the Live transport events need KARL 0.1.78 or later
   (`KARL_SDK_VERSION` 1.1); `configKey`, the manifest and placing by knob need
   0.1.79 (1.2); KARL's controls in a surface, OSC and SysEx in, edge scrolling
-  and `Plugin::pages` need 0.1.83 (1.3). An older KARL loads the plugin and
-  ignores what it lacks: check a 1.3 `Host` function with
+  and `Plugin::pages` need 0.1.83 (1.3); Live's object model needs 0.1.85
+  (1.4). An older KARL loads the plugin and ignores what it lacks: check a
+  1.3 `Host` function with
   `KARL_HAS(host, addControl)` before calling it, and set `"minKarl"` in the
   manifest so the configurator says which KARL it needs.
 
