@@ -31,9 +31,10 @@ namespace osgText
 // (1.1: Surface::tick and Surface::clock, Live transport events; 1.2:
 // Host::configKey, Plugin::manifest, surfaces placed by knob; 1.3: KARL's
 // own controls in a surface, OSC and SysEx in, edge scrolling,
-// Plugin::pages); a KARL older than a field leaves it unused, which the
-// size checks make safe.
-#define KARL_SDK_VERSION "1.3.0"
+// Plugin::pages; 1.4: Live's object model through liveCall and liveWatch);
+// a KARL older than a field leaves it unused, which the size checks make
+// safe.
+#define KARL_SDK_VERSION "1.4.0"
 
 #if defined(_WIN32)
 #define KARL_PLUGIN_EXPORT extern "C" __declspec(dllexport)
@@ -219,6 +220,27 @@ namespace karl::sdk
         // The configurator link is up, so OSC can reach the target. The
         // "osc:reconnected" and "osc:disconnected" events say when it changes.
         bool (*oscConnected)(const Host *host);
+
+        // Added in 1.4 (KARL 0.1.85). Check with KARL_HAS(host, liveCall).
+        // Live's object model, through the "ableton" plugin and KARL's remote
+        // script: namespaces, verbs and object ids as in the KARL
+        // repository's docs/ableton-integration.md. Needs the "ableton"
+        // plugin active.
+
+        // Calls `name` ("get_prop", "set_prop", a handler of the script or
+        // any Live API method) on object `nsid` of namespace `ns` ("song" and
+        // "song-view" take ""), with `args` a JSON object or array. The
+        // answer comes through Surface::liveReply under `request`, a number
+        // of the plugin's choosing.
+        void (*liveCall)(const Host *host, const char *ns, const char *nsid, const char *name, const char *args,
+                         int request);
+        // Surface::liveChanged gets the property's value each time it
+        // changes (not its current value: read that with get_prop). Returns
+        // the watch, > 0, or 0 when Live is not there. Every watch ends with
+        // the link to Live (Surface::liveConnection) and with the surface.
+        int (*liveWatch)(const Host *host, const char *ns, const char *nsid, const char *prop);
+        void (*liveUnwatch)(const Host *host, int watch);
+        bool (*liveConnected)(const Host *host);
     };
 
     // A Host field the running KARL has: it is inside the table KARL filled.
@@ -266,6 +288,16 @@ namespace karl::sdk
         // `direction` -1 back, 1 forward. Return true when it can go that
         // way; move only when `apply` is true.
         bool (*scrollEdge)(void *self, Edge edge, int direction, bool apply);
+
+        // Added in 1.4 (KARL 0.1.85), each may be null.
+        // The answer to Host::liveCall: Live's result as JSON, or when `ok`
+        // is false the error as a JSON string.
+        void (*liveReply)(void *self, int request, bool ok, const char *json);
+        // A watched property changed (Host::liveWatch): its value as JSON.
+        void (*liveChanged)(void *self, int watch, const char *json);
+        // Live came or went. Every watch has ended either way: watch again on
+        // `connected`.
+        void (*liveConnection)(void *self, bool connected);
     };
 
     // Live's transport, for a surface that subscribes to it (the "ableton"
