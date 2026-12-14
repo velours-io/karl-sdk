@@ -31,7 +31,8 @@ namespace osgText
 // (1.1: Surface::tick and Surface::clock, Live transport events; 1.2:
 // Host::configKey, Plugin::manifest, surfaces placed by knob; 1.3: KARL's
 // own controls in a surface, OSC and SysEx in, edge scrolling,
-// Plugin::pages; 1.4: Live's object model through liveCall and liveWatch);
+// Plugin::pages; 1.4: Live's object model through liveCall and liveWatch,
+// track meters through liveMeter);
 // a KARL older than a field leaves it unused, which the size checks make
 // safe.
 #define KARL_SDK_VERSION "1.4.0"
@@ -241,6 +242,10 @@ namespace karl::sdk
         int (*liveWatch)(const Host *host, const char *ns, const char *nsid, const char *prop);
         void (*liveUnwatch)(const Host *host, int watch);
         bool (*liveConnected)(const Host *host);
+        // A track's output level, 0..1, through Surface::liveChanged under
+        // the returned watch, as a JSON number, each time it moves. Ended by
+        // liveUnwatch, like a watch. Check with KARL_HAS(host, liveMeter).
+        int (*liveMeter)(const Host *host, const char *trackId);
     };
 
     // A Host field the running KARL has: it is inside the table KARL filled.

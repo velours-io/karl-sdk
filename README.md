@@ -64,7 +64,8 @@ The SDK is for KARL only: see [LICENSE](LICENSE). Plugins you write are yours.
 - Live's object model: `liveCall(ns, nsid, name, args, request)` calls any
   verb or Live API method the KARL remote script reaches (see
   `docs/ableton-integration.md` in the KARL repository) and answers through
-  `liveReply`; `liveWatch` brings a property's changes through `liveChanged`.
+  `liveReply`; `liveWatch` brings a property's changes through `liveChanged`,
+  and `liveMeter(trackId)` a track's output level, 0..1, the same way.
   `liveConnection` says when Live comes or goes; every watch ends then. Needs
   the `ableton` plugin active.
 
