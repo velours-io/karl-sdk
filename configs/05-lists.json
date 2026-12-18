@@ -1,0 +1,17 @@
+{
+  "name": "Lists",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "lists",
+      "name": "LISTS",
+      "controls": [
+        { "id": "play-mode", "name": "MODE", "type": "Button", "link": ["BUTTON_TOP", 0], "size": 2, "list": true, "behavior": "LOOP", "color": "#a54dab", "min": 0, "max": 127, "value": 0, "valueItems": ["MONO", "POLY", "LEGATO"], "midiEnabled": true, "midiType": "CC", "midiControl": 40 },
+        { "id": "octave", "name": "OCTAVE", "type": "Button", "link": ["BUTTON_TOP", 2], "size": 2, "list": true, "behavior": "STRAIGHT", "color": "#c74a83", "min": 0, "max": 4, "value": 2, "valueItems": ["-2", "-1", "0", "+1", "+2"], "midiEnabled": true, "midiType": "CC", "midiControl": 41 },
+        { "id": "arp-style", "name": "ARP", "type": "Button", "link": ["BUTTON_TOP", 4], "size": 2, "list": true, "behavior": "MIRROR", "color": "#d4506f", "min": 0, "max": 3, "value": 0, "valueItems": [":arp-up:", ":arp-down:", ":arp-updown:", ":arp-random:"], "midiEnabled": true, "midiType": "CC", "midiControl": 42 },
+        { "id": "scale", "name": "SCALE", "type": "Button", "link": ["BUTTON_TOP", 6], "list": true, "color": "#b84a97", "min": 0, "max": 3, "value": 0, "valueItems": ["MAJOR", "MINOR", "DORIAN", "LYDIAN"], "midiEnabled": true, "midiType": "CC", "midiControl": 43 },
+        { "id": "transpose", "name": "TRANSP", "type": "Button", "link": ["BUTTON_TOP", 8], "size": 2, "list": true, "behavior": "STRAIGHT", "color": "#e87b47", "min": -12, "max": 12, "step": 1, "value": 0, "time": 120, "midiEnabled": true, "midiType": "CC", "midiControl": 44 }
+      ]
+    }
+  ]
+}

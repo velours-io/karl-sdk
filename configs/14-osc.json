@@ -1,0 +1,19 @@
+{
+  "name": "OSC",
+  "pages": [
+    {
+      "id": "osc",
+      "name": "OSC",
+      "controls": [
+        { "id": "osc-volume", "name": "Volume", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 100, "value": 80,
+          "osc": { "target": "mixer", "address": "/ch/1/volume", "range": [0, 1], "type": "float" } },
+        { "id": "osc-scene", "name": "Scene", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 7, "value": 0, "valueItems": ["1", "2", "3", "4", "5", "6", "7", "8"],
+          "osc": { "target": "mixer", "address": "/scene", "type": "int" } },
+        { "id": "osc-mute", "name": "MUTE", "type": "Button", "link": ["BUTTON_TOP", 0], "min": 0, "max": 1, "value": 0,
+          "osc": { "target": "mixer", "address": "/ch/1/mute", "type": "bool" } },
+        { "id": "osc-named", "name": "Send A", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "min": 0, "max": 1, "step": 0.01, "value": 0,
+          "osc": { "target": "mixer", "address": "/ch/1/send/1", "nameAddress": "/ch/1/send/1/name", "colorAddress": "/ch/1/send/1/color" } }
+      ]
+    }
+  ]
+}

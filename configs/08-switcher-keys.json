@@ -1,0 +1,24 @@
+{
+  "name": "Switcher picked by keys",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "oscillators",
+      "name": "OSC",
+      "controls": [
+        { "id": "osc-switcher", "name": "OSC", "type": "Switcher",
+          "select": { "mode": "buttons", "links": [["BUTTON_RIGHT", 0], ["BUTTON_RIGHT", 1]] },
+          "instances": [
+            { "name": "OSC 1", "color": "#e5484d", "controls": [
+              { "id": "osc1-wave", "name": "Wave", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 3, "value": 0, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "midiEnabled": true, "midiType": "CC", "midiControl": 60 },
+              { "id": "osc1-level", "name": "Level", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 61 }
+            ] },
+            { "name": "OSC 2", "color": "#f5a524", "controls": [
+              { "id": "osc2-wave", "name": "Wave", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 3, "value": 2, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "midiEnabled": true, "midiType": "CC", "midiControl": 62 },
+              { "id": "osc2-level", "name": "Level", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 127, "value": 80, "midiEnabled": true, "midiType": "CC", "midiControl": 63 }
+            ] }
+          ] }
+      ]
+    }
+  ]
+}

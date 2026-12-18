@@ -1,0 +1,21 @@
+{
+  "name": "MIDI message types",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "midi",
+      "name": "MIDI",
+      "midiDefaults": { "channel": 2 },
+      "controls": [
+        { "id": "cc7", "name": "CC", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "CC", "midiControl": 74 },
+        { "id": "cc14", "name": "CC14", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 16383, "value": 8192, "midiEnabled": true, "midiType": "CC14", "midiControl": 1 },
+        { "id": "nrpn", "name": "NRPN", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "min": 0, "max": 16383, "value": 0, "midiEnabled": true, "midiType": "NRPN", "msb": 3, "lsb": 12 },
+        { "id": "nrpn-raw", "name": "Raw", "type": "Encoder", "link": ["ENCODER_ROW_0", 3], "min": 0, "max": 9, "value": 0, "midiEnabled": true, "midiType": "NRPN", "msb": 0, "lsb": 40, "nrpnRaw": true },
+        { "id": "nrpn-7bit", "name": "NRPN 7", "type": "Encoder", "link": ["ENCODER_ROW_0", 4], "min": 0, "max": 127, "value": 64, "midiEnabled": true, "midiType": "NRPN", "msb": 1, "lsb": 8, "nrpn7bit": true },
+        { "id": "program", "name": "Program", "type": "Encoder", "link": ["ENCODER_ROW_0", 5], "min": 0, "max": 127, "step": 1, "value": 0, "valueToString": "value => 'P' + (Math.round(value) + 1)", "midiEnabled": true, "midiType": "PC", "bankMSB": 0, "bankLSB": 1 },
+        { "id": "other-synth", "name": "Ch 10", "type": "Encoder", "link": ["ENCODER_ROW_1", 0], "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "CC", "midiPort": 1, "midiChannel": 10, "midiControl": 20 },
+        { "id": "note-c3", "name": "C3", "type": "Button", "link": ["BUTTON_TOP", 0], "min": 0, "max": 1, "value": 0, "momentary": true, "midiEnabled": true, "midiType": "NOTE", "midiControl": 60, "velocity": 100 }
+      ]
+    }
+  ]
+}

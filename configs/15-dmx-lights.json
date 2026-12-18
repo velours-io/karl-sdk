@@ -1,0 +1,19 @@
+{
+  "name": "DMX lights",
+  "dmx": { "universe": 0 },
+  "pages": [
+    {
+      "id": "lights",
+      "name": "LIGHTS",
+      "controls": [
+        { "id": "spot-dimmer", "name": "Dimmer", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#ffffff", "min": 0, "max": 100, "value": 0, "dmx": { "channel": 1 } },
+        { "id": "spot-red", "name": "Red", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#e5484d", "min": 0, "max": 255, "value": 0, "dmx": { "channel": 2 } },
+        { "id": "spot-green", "name": "Green", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "color": "#46a758", "min": 0, "max": 255, "value": 0, "dmx": { "channel": 3 } },
+        { "id": "spot-blue", "name": "Blue", "type": "Encoder", "link": ["ENCODER_ROW_0", 3], "color": "#3e9bf0", "min": 0, "max": 255, "value": 0, "dmx": { "channel": 4 } },
+        { "id": "mover-pan", "name": "Pan", "type": "Encoder", "link": ["ENCODER_ROW_1", 0], "min": 0, "max": 540, "value": 270, "centered": true, "dmx": { "channel": 10, "universe": 1, "fine": true } },
+        { "id": "strobe", "name": "STROBE", "type": "Button", "link": ["BUTTON_TOP", 0], "color": "#ffffff", "min": 0, "max": 255, "value": 0, "momentary": true, "dmx": { "channel": 5 } },
+        { "id": "cues", "name": "CUES", "type": "Snapshots", "link": ["BUTTON_BOTTOM", 0], "count": 8, "fade": 2000, "color": "#f5a524" }
+      ]
+    }
+  ]
+}

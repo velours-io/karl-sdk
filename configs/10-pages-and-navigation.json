@@ -1,0 +1,38 @@
+{
+  "name": "Pages and navigation",
+  "defaultPage": "synth",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "globalControls": [
+    { "id": "nav", "name": "NAV", "type": "PageLinks", "link": ["BUTTON_BOTTOM", 0], "color": "#8e8e93", "skipCurrent": false,
+      "links": [{ "page": "synth" }, { "page": "mixer" }, { "page": "about" }] },
+    { "id": "resend", "name": "RESEND", "type": "Button", "link": ["BUTTON_BOTTOM", 11], "color": "#8e8e93", "min": 0, "max": 1, "value": 0, "momentary": true, "onPress": "sendEvent('RESEND_PAGE', {})" }
+  ],
+  "pages": [
+    {
+      "id": "synth",
+      "name": "SYNTH",
+      "controls": [
+        { "id": "synth-cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 64, "midiEnabled": true, "midiType": "CC", "midiControl": 74 },
+        { "id": "go-mixer", "name": "MIXER", "type": "Button", "link": ["BUTTON_RIGHT", 0], "color": "#3e9bf0", "min": 0, "max": 1, "value": 0, "momentary": true, "onPress": "sendEvent('SELECT_PAGE', { pageId: 'mixer' })" }
+      ]
+    },
+    {
+      "id": "mixer",
+      "name": "MIXER",
+      "midiDefaults": { "channel": 16 },
+      "controls": [
+        { "id": "mixer-vol-1", "name": "Vol 1", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 7 },
+        { "id": "mixer-vol-2", "name": "Vol 2", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 8 }
+      ]
+    },
+    {
+      "id": "about",
+      "name": "ABOUT",
+      "disableGlobals": true,
+      "controls": [
+        { "id": "about-text", "type": "Text", "text": "This page leaves the global keys out", "x": 340, "y": 380, "fontSize": 24, "color": "#ffffff" },
+        { "id": "back", "name": "BACK", "type": "Button", "link": ["BUTTON_BOTTOM", 0], "min": 0, "max": 1, "value": 0, "momentary": true, "onPress": "sendEvent('SELECT_PAGE', { pageId: 'synth' })" }
+      ]
+    }
+  ]
+}

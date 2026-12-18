@@ -1,0 +1,15 @@
+{
+  "name": "Text",
+  "pages": [
+    {
+      "id": "notes",
+      "name": "NOTES",
+      "controls": [
+        { "id": "title", "type": "Text", "text": "SET 2, 124 BPM", "x": 120, "y": 700, "width": 1040, "height": 60, "fontSize": 32, "align": "left", "color": "#ffffff" },
+        { "id": "card", "type": "Text", "text": "Verse: filter closed", "link": ["ENCODER_ROW_1", 0], "fontSize": 16, "background": "#1f2a44", "border": "#5b6ee1", "borderWidth": 2, "borderRadius": 8, "padding": 10, "verticalAlign": "top" },
+        { "id": "icon", "type": "Text", "text": ":metronome:", "link": ["ENCODER_ROW_1", 1], "fontSize": 40, "color": "#f5a524" },
+        { "id": "faded", "type": "Text", "text": "draft", "x": 900, "y": 120, "fontSize": 20, "rotation": -10, "alpha": 0.4, "zIndex": 6 }
+      ]
+    }
+  ]
+}

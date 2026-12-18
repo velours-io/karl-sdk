@@ -1,0 +1,16 @@
+{
+  "name": "Stepped encoders",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "stepped",
+      "name": "STEPPED",
+      "controls": [
+        { "id": "wave", "name": "Wave", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#a54dab", "min": 0, "max": 127, "value": 0, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "midiEnabled": true, "midiType": "CC", "midiControl": 20 },
+        { "id": "sync", "name": "Sync", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#b84a97", "min": 0, "max": 127, "value": 0, "valueItems": ["1/1", "1/2", "1/4", "1/8", "1/16"], "midiEnabled": true, "midiType": "CC", "midiControl": 21 },
+        { "id": "octave", "name": "Octave", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "color": "#c74a83", "min": 0, "max": 4, "value": 2, "valueItems": ["-2", "-1", "0", "+1", "+2"], "showValue": false, "midiEnabled": true, "midiType": "CC", "midiControl": 22 },
+        { "id": "filter-type", "name": "Filter", "type": "Encoder", "link": ["ENCODER_ROW_0", 3], "color": "#d4506f", "min": 0, "max": 3, "value": 0, "valueItems": ["LP24", "LP12", "BP", "HP"], "midiValues": [0, 1, 2, 3], "midiEnabled": true, "midiType": "CC", "midiControl": 23 }
+      ]
+    }
+  ]
+}

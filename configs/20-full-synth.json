@@ -1,0 +1,63 @@
+{
+  "name": "Full synth",
+  "midiDefaults": {"port": 0, "channel": 1},
+  "pages": [
+    {
+      "id": "synth",
+      "name": "SYNTH",
+      "labels": [
+        {"id": "l-osc", "name": "OSCILLATORS", "color": "#e5484d"},
+        {"id": "l-filter", "name": "FILTER", "color": "#45c4e8"},
+        {"id": "l-env", "name": "ENVELOPES", "color": "#e87b47"},
+        {"id": "l-fx", "name": "EFFECTS", "color": "#8e4ec6"}
+      ],
+      "controls": [
+        {"id": "osc1-wave", "name": "Wave 1", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 3, "value": 2, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "color": "#e5484d", "label": "l-osc", "midiEnabled": true, "midiType": "CC", "midiControl": 20},
+        {"id": "osc1-tune", "name": "Tune 1", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": -24, "max": 24, "value": 0, "step": 1, "centered": true, "color": "#e5484d", "label": "l-osc", "midiEnabled": true, "midiType": "CC", "midiControl": 21},
+        {"id": "osc2-wave", "name": "Wave 2", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "min": 0, "max": 3, "value": 3, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "color": "#e5484d", "label": "l-osc", "midiEnabled": true, "midiType": "CC", "midiControl": 22},
+        {"id": "osc2-tune", "name": "Tune 2", "type": "Encoder", "link": ["ENCODER_ROW_0", 3], "min": -24, "max": 24, "value": 7, "step": 1, "centered": true, "color": "#e5484d", "label": "l-osc", "alt": {"id": "osc2-fine", "name": "Fine", "min": -50, "max": 50, "value": 0, "centered": true, "midiEnabled": true, "midiType": "CC", "midiControl": 24}, "midiEnabled": true, "midiType": "CC", "midiControl": 23},
+        {"id": "osc-mix", "name": "Mix", "type": "Encoder", "link": ["ENCODER_ROW_0", 4], "min": 0, "max": 127, "value": 64, "centered": true, "color": "#e5484d", "label": "l-osc", "midiEnabled": true, "midiType": "CC", "midiControl": 25},
+        {"id": "noise", "name": "Noise", "type": "Encoder", "link": ["ENCODER_ROW_0", 5], "min": 0, "max": 127, "value": 0, "color": "#e5484d", "label": "l-osc", "midiEnabled": true, "midiType": "CC", "midiControl": 26},
+        {"id": "cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_1", 0], "min": 0, "max": 127, "value": 90, "color": "#45c4e8", "label": "l-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 74},
+        {"id": "reso", "name": "Reso", "type": "Encoder", "link": ["ENCODER_ROW_1", 1], "min": 0, "max": 127, "value": 20, "color": "#45c4e8", "label": "l-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 71},
+        {"id": "filter-type", "name": "Type", "type": "Encoder", "link": ["ENCODER_ROW_1", 2], "min": 0, "max": 3, "value": 0, "valueItems": [":lowpass:", ":bandpass:", ":highpass:", ":notch:"], "color": "#45c4e8", "label": "l-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 27},
+        {"id": "filter-env", "name": "Env amt", "type": "Encoder", "link": ["ENCODER_ROW_1", 3], "min": -64, "max": 63, "value": 0, "centered": true, "color": "#45c4e8", "label": "l-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 28},
+        {"id": "key-track", "name": "Key trk", "type": "Encoder", "link": ["ENCODER_ROW_1", 4], "min": 0, "max": 127, "value": 64, "color": "#45c4e8", "label": "l-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 29},
+        {"id": "drive", "name": "Drive", "type": "Encoder", "link": ["ENCODER_ROW_1", 5], "min": 0, "max": 127, "value": 0, "color": "#45c4e8", "label": "l-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 30},
+        {
+          "id": "amp-env",
+          "name": "Amp env",
+          "type": "MultipleEncoder",
+          "link": ["ENCODER_ROW_2", 0],
+          "color": "#e87b47",
+          "label": "l-env",
+          "encoders": [{"id": "amp-attack", "name": "Attack", "min": 0, "max": 127, "value": 2, "midiEnabled": true, "midiType": "CC", "midiControl": 73}, {"id": "amp-decay", "name": "Decay", "min": 0, "max": 127, "value": 60, "midiEnabled": true, "midiType": "CC", "midiControl": 75}, {"id": "amp-sustain", "name": "Sustain", "min": 0, "max": 127, "value": 110, "midiEnabled": true, "midiType": "CC", "midiControl": 79}, {"id": "amp-release", "name": "Release", "min": 0, "max": 127, "value": 40, "midiEnabled": true, "midiType": "CC", "midiControl": 72}]
+        },
+        {
+          "id": "filter-envelope",
+          "name": "Filter env",
+          "type": "MultipleEncoder",
+          "link": ["ENCODER_ROW_2", 1],
+          "color": "#e87b47",
+          "label": "l-env",
+          "encoders": [{"id": "fenv-attack", "name": "Attack", "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "CC", "midiControl": 85}, {"id": "fenv-decay", "name": "Decay", "min": 0, "max": 127, "value": 50, "midiEnabled": true, "midiType": "CC", "midiControl": 86}, {"id": "fenv-sustain", "name": "Sustain", "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "CC", "midiControl": 87}, {"id": "fenv-release", "name": "Release", "min": 0, "max": 127, "value": 30, "midiEnabled": true, "midiType": "CC", "midiControl": 88}]
+        },
+        {"id": "lfo-rate", "name": "LFO rate", "type": "Encoder", "link": ["ENCODER_ROW_2", 2], "min": 0, "max": 127, "value": 50, "color": "#e87b47", "label": "l-env", "midiEnabled": true, "midiType": "CC", "midiControl": 89},
+        {"id": "lfo-shape", "name": "LFO wave", "type": "Encoder", "link": ["ENCODER_ROW_2", 3], "min": 0, "max": 3, "value": 0, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "color": "#e87b47", "label": "l-env", "midiEnabled": true, "midiType": "CC", "midiControl": 90},
+        {"id": "lfo-amount", "name": "LFO amt", "type": "Encoder", "link": ["ENCODER_ROW_2", 4], "min": 0, "max": 127, "value": 0, "color": "#e87b47", "label": "l-env", "midiEnabled": true, "midiType": "CC", "midiControl": 91},
+        {"id": "glide", "name": "Glide", "type": "Encoder", "link": ["ENCODER_ROW_2", 5], "min": 0, "max": 127, "value": 0, "color": "#e87b47", "label": "l-env", "midiEnabled": true, "midiType": "CC", "midiControl": 5},
+        {"id": "chorus-mix", "name": "Chorus", "type": "Encoder", "link": ["ENCODER_ROW_3", 0], "min": 0, "max": 127, "value": 0, "color": "#8e4ec6", "label": "l-fx", "midiEnabled": true, "midiType": "CC", "midiControl": 93},
+        {"id": "delay-time", "name": "Delay", "type": "Encoder", "link": ["ENCODER_ROW_3", 1], "min": 0, "max": 127, "value": 50, "color": "#8e4ec6", "label": "l-fx", "alt": {"id": "delay-feedback", "name": "Feedback", "min": 0, "max": 127, "value": 40, "midiEnabled": true, "midiType": "CC", "midiControl": 95}, "midiEnabled": true, "midiType": "CC", "midiControl": 94},
+        {"id": "delay-mix", "name": "Dly mix", "type": "Encoder", "link": ["ENCODER_ROW_3", 2], "min": 0, "max": 127, "value": 0, "color": "#8e4ec6", "label": "l-fx", "midiEnabled": true, "midiType": "CC", "midiControl": 96},
+        {"id": "reverb-mix", "name": "Reverb", "type": "Encoder", "link": ["ENCODER_ROW_3", 3], "min": 0, "max": 127, "value": 30, "color": "#8e4ec6", "label": "l-fx", "midiEnabled": true, "midiType": "CC", "midiControl": 97},
+        {"id": "volume", "name": "Volume", "type": "Encoder", "link": ["ENCODER_ROW_3", 5], "min": 0, "max": 127, "value": 100, "color": "#ffffff", "midiEnabled": true, "midiType": "CC", "midiControl": 7},
+        {"id": "mono", "name": "MONO", "type": "Button", "link": ["BUTTON_TOP", 0], "min": 0, "max": 127, "value": 0, "color": "#e5484d", "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 102},
+        {"id": "sync", "name": "SYNC", "type": "Button", "link": ["BUTTON_TOP", 1], "min": 0, "max": 127, "value": 0, "color": "#e5484d", "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 103},
+        {"id": "voice-mode", "name": "VOICE", "type": "Button", "link": ["BUTTON_TOP", 2], "min": 0, "max": 2, "value": 0, "size": 2, "list": true, "behavior": "LOOP", "valueItems": ["POLY", "UNISON", "LEGATO"], "color": "#e5484d", "midiEnabled": true, "midiType": "CC", "midiControl": 104},
+        {"id": "hold", "name": "HOLD", "type": "Button", "link": ["BUTTON_TOP", 11], "min": 0, "max": 127, "value": 0, "momentary": true, "color": "#46a758", "midiEnabled": true, "midiType": "CC", "midiControl": 64},
+        {"id": "patches", "name": "PATCHES", "type": "Snapshots", "link": ["BUTTON_BOTTOM", 0], "count": 6, "fade": 0, "color": "#f5a524"},
+        {"id": "program", "name": "PROGRAM", "type": "Button", "link": ["BUTTON_BOTTOM", 8], "size": 2, "list": true, "behavior": "STRAIGHT", "min": 0, "max": 127, "step": 1, "value": 0, "valueToString": "value => 'P' + (Math.round(value) + 1)", "midiEnabled": true, "midiType": "PC"}
+      ]
+    }
+  ]
+}

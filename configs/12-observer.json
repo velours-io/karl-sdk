@@ -1,0 +1,16 @@
+{
+  "name": "Observer",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "watch",
+      "name": "WATCH",
+      "controls": [
+        { "id": "lfo-rate", "name": "LFO rate", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 40, "midiEnabled": true, "midiType": "CC", "midiControl": 76 },
+        { "id": "lfo-depth", "name": "LFO depth", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 127, "value": 80, "midiEnabled": true, "midiType": "CC", "midiControl": 77 },
+        { "id": "lfo-watch", "name": "LFO", "type": "Observer", "position": ["ENCODER_ROW_0", 5], "color": "#f5a524", "observes": ["lfo-rate", "lfo-depth"] },
+        { "id": "mod-watch", "name": "Mod wheel", "type": "Observer", "position": ["ENCODER_ROW_1", 5], "color": "#3e9bf0", "observesMidi": [{ "midiPort": 0, "midiChannel": 1, "midiControl": 1 }] }
+      ]
+    }
+  ]
+}

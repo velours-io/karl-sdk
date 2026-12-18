@@ -1,0 +1,17 @@
+{
+  "name": "Clock and snapshots",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "live-set",
+      "name": "SET",
+      "controls": [
+        { "id": "clock", "name": "CLOCK", "type": "Clock", "color": "#ffb000", "bpm": 120, "ports": [0, 1], "tempo": ["ENCODER_ROW_3", 5], "start": ["BUTTON_RIGHT", 7], "tap": ["BUTTON_RIGHT", 6] },
+        { "id": "cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 64, "midiEnabled": true, "midiType": "CC", "midiControl": 74 },
+        { "id": "reso", "name": "Reso", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 127, "value": 10, "midiEnabled": true, "midiType": "CC", "midiControl": 71 },
+        { "id": "wave", "name": "Wave", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "min": 0, "max": 3, "value": 0, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "midiEnabled": true, "midiType": "CC", "midiControl": 70 },
+        { "id": "scenes", "name": "SCENES", "type": "Snapshots", "link": ["BUTTON_BOTTOM", 0], "count": 4, "names": ["INTRO", "VERSE", "CHORUS", "OUTRO"], "fade": 2000, "color": "#46a758" }
+      ]
+    }
+  ]
+}

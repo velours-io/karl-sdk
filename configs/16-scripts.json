@@ -1,0 +1,25 @@
+{
+  "name": "Scripts",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "scripts",
+      "name": "SCRIPTS",
+      "controls": [
+        { "id": "freq", "name": "Freq", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 64,
+          "valueToString": "value => { const hz = 20 * Math.pow(1000, value / 127); return hz < 1000 ? Math.round(hz) + ' Hz' : (hz / 1000).toFixed(1) + ' kHz'; }",
+          "midiEnabled": true, "midiType": "CC", "midiControl": 74 },
+        { "id": "note", "name": "Root", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "min": 0, "max": 11, "step": 1, "value": 0,
+          "valueToString": "value => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][Math.round(value)]",
+          "midiEnabled": true, "midiType": "CC", "midiControl": 80 },
+        { "id": "logger", "name": "Log", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "min": 0, "max": 127, "value": 0,
+          "onValueChange": "(value, str) => console.log('log is ' + str)",
+          "midiEnabled": true, "midiType": "CC", "midiControl": 81 },
+        { "id": "section-on", "name": "SECTION", "type": "Button", "link": ["BUTTON_LEFT", 0], "min": 0, "max": 1, "value": 1, "valueItems": ["OFF", "ON"], "label": "label-section",
+          "onValueChange": "(value) => sendEvent(value > 0.5 ? 'ACTIVATE_LABEL' : 'DISABLE_LABEL', { labelId: 'label-section' })" },
+        { "id": "section-level", "name": "Level", "type": "Encoder", "link": ["ENCODER_ROW_1", 0], "min": 0, "max": 127, "value": 100, "label": "label-section", "midiEnabled": true, "midiType": "CC", "midiControl": 82 }
+      ],
+      "labels": [{ "id": "label-section", "name": "SECTION", "color": "#8e4ec6" }]
+    }
+  ]
+}

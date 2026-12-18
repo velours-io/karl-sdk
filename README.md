@@ -10,6 +10,9 @@ designing around it. Using an AI coding assistant? Point it at
 
 The SDK is for KARL only: see [LICENSE](LICENSE). Plugins you write are yours.
 
+Building pages, not code? [`configs/`](configs/README.md) describes
+`controls.json` with an example of each feature, for people and LLMs.
+
 ## How it works
 
 - A plugin is a shared library exporting `karl_plugin()`, which returns a

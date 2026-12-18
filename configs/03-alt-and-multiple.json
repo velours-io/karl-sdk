@@ -1,0 +1,23 @@
+{
+  "name": "ALT layer and multiple encoder",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "layers",
+      "name": "LAYERS",
+      "controls": [
+        { "id": "delay-time", "name": "Time", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#de5a5c", "min": 0, "max": 127, "value": 40, "midiEnabled": true, "midiType": "CC", "midiControl": 30,
+          "alt": { "id": "delay-feedback", "name": "Feedback", "color": "#ff9c78", "min": 0, "max": 127, "value": 50, "midiEnabled": true, "midiType": "CC", "midiControl": 31 } },
+        { "id": "drive", "name": "Drive", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#d4506f", "min": 0, "max": 127, "value": 30, "midiEnabled": true, "midiType": "CC", "midiControl": 32,
+          "alt": { "id": "drive-bypass", "name": "Bypass", "color": "#ff9090", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 33 } },
+        { "id": "amp-env", "name": "Amp env", "type": "MultipleEncoder", "link": ["ENCODER_ROW_0", 2], "color": "#e87b47",
+          "encoders": [
+            { "id": "amp-attack", "name": "Attack", "color": "#a4bd7f", "min": 0, "max": 127, "value": 5, "midiEnabled": true, "midiType": "CC", "midiControl": 73 },
+            { "id": "amp-decay", "name": "Decay", "color": "#7fb0bd", "min": 0, "max": 127, "value": 60, "midiEnabled": true, "midiType": "CC", "midiControl": 75 },
+            { "id": "amp-sustain", "name": "Sustain", "color": "#bd7fb0", "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 79 },
+            { "id": "amp-release", "name": "Release", "color": "#bdae7f", "min": 0, "max": 127, "value": 40, "midiEnabled": true, "midiType": "CC", "midiControl": 72 }
+          ] }
+      ]
+    }
+  ]
+}

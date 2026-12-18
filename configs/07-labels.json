@@ -1,0 +1,22 @@
+{
+  "name": "Labels",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "fx",
+      "name": "FX",
+      "labels": [
+        { "id": "label-filter", "name": "FILTER", "color": "#45c4e8" },
+        { "id": "label-delay", "name": "DELAY", "color": "#f5a524", "size": "SMALL" }
+      ],
+      "controls": [
+        { "id": "filter-on", "name": "FILTER", "type": "Button", "link": ["BUTTON_LEFT", 0], "color": "#45c4e8", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "label": "label-filter", "linkToLabel": true, "midiEnabled": true, "midiType": "CC", "midiControl": 50 },
+        { "id": "filter-cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#45c4e8", "min": 0, "max": 127, "value": 80, "label": "label-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 51 },
+        { "id": "filter-reso", "name": "Reso", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#45c4e8", "min": 0, "max": 127, "value": 20, "label": "label-filter", "midiEnabled": true, "midiType": "CC", "midiControl": 52 },
+        { "id": "delay-on", "name": "DELAY", "type": "Button", "link": ["BUTTON_LEFT", 1], "color": "#f5a524", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "label": "label-delay", "linkToLabel": true, "midiEnabled": true, "midiType": "CC", "midiControl": 53 },
+        { "id": "delay-time", "name": "Time", "type": "Encoder", "link": ["ENCODER_ROW_0", 2], "color": "#f5a524", "min": 0, "max": 127, "value": 64, "label": "label-delay", "midiEnabled": true, "midiType": "CC", "midiControl": 54 },
+        { "id": "delay-feedback", "name": "Feedback", "type": "Encoder", "link": ["ENCODER_ROW_0", 3], "color": "#f5a524", "min": 0, "max": 127, "value": 40, "label": "label-delay", "sendIfLabelDisabled": true, "midiEnabled": true, "midiType": "CC", "midiControl": 55 }
+      ]
+    }
+  ]
+}

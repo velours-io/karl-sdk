@@ -1,0 +1,28 @@
+{
+  "name": "Switcher picked by a knob, synced over MIDI",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "filter-models",
+      "name": "FILTER",
+      "controls": [
+        { "id": "filter-model", "name": "MODEL", "type": "Switcher",
+          "midiEnabled": true, "midiType": "CC", "midiControl": 70,
+          "select": { "mode": "control", "control": { "type": "Encoder", "link": ["ENCODER_ROW_1", 0] } },
+          "instances": [
+            { "name": "LADDER", "color": "#46a758", "midiValue": 0, "controls": [
+              { "id": "ladder-cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_1", 1], "min": 0, "max": 127, "value": 90, "midiEnabled": true, "midiType": "CC", "midiControl": 71 },
+              { "id": "ladder-drive", "name": "Drive", "type": "Encoder", "link": ["ENCODER_ROW_1", 2], "min": 0, "max": 127, "value": 20, "midiEnabled": true, "midiType": "CC", "midiControl": 72 }
+            ] },
+            { "name": "SVF", "color": "#3e9bf0", "midiValue": 64, "controls": [
+              { "id": "svf-cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_1", 1], "min": 0, "max": 127, "value": 70, "midiEnabled": true, "midiType": "CC", "midiControl": 75 },
+              { "id": "svf-mode", "name": "Mode", "type": "Encoder", "link": ["ENCODER_ROW_1", 2], "min": 0, "max": 2, "value": 0, "valueItems": [":lowpass:", ":bandpass:", ":highpass:"], "midiEnabled": true, "midiType": "CC", "midiControl": 73 }
+            ] },
+            { "name": "COMB", "color": "#8e4ec6", "midiValue": 127, "controls": [
+              { "id": "comb-freq", "name": "Freq", "type": "Encoder", "link": ["ENCODER_ROW_1", 1], "min": 0, "max": 127, "value": 60, "midiEnabled": true, "midiType": "CC", "midiControl": 74 }
+            ] }
+          ] }
+      ]
+    }
+  ]
+}
