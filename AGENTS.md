@@ -2,7 +2,7 @@
 
 KARL is a MIDI controller: a 1280x800 display under 24 knobs (6 columns x 4
 rows, absolute 14-bit angle sensors, no detents) and 44 keys around it, on a
-Raspberry Pi CM4/CM5 (aarch64, Debian 12). A plugin is a C++17 shared library
+Raspberry Pi CM4/CM5 (aarch64, Debian 13). A plugin is a C++17 shared library
 that KARL loads at startup and draws with OpenSceneGraph (OpenGL, GLSL 1.20).
 
 ## Read first
@@ -35,7 +35,8 @@ that KARL loads at startup and draws with OpenSceneGraph (OpenGL, GLSL 1.20).
   yet): turn deltas into steps yourself, wrap at half a turn, accumulate so
   jitter cancels (see `Knob::steps` in pocket-seq). Clockwise lowers the angle.
 - `frame` runs only while the page shows; `tick` always. Both on KARL's UI
-  thread: never block, no threads touching osg.
+  thread: never block, no threads touching osg. Stop any thread of your own
+  in `destroy`: a build on KARL swaps the library while KARL runs.
 - `dataDir()` for files; write to a temporary file and rename.
 - Big keys (`claimKey(host, key, 2)`) start on even slots.
 - Text: `host->makeText` for KARL's look, held in an `osg::ref_ptr`.
@@ -52,6 +53,34 @@ that KARL loads at startup and draws with OpenSceneGraph (OpenGL, GLSL 1.20).
   Zero-initialise tables you fill field by field.
 
 ## Build and check
+
+### On a KARL (connected over USB, KARL Configurator open)
+KARL builds the plugin itself and loads it without a restart. From the
+project folder:
+
+1. Build and load:
+   `tar czf - --exclude='build*' --exclude=dist --exclude=.git . | curl -s --data-binary @- "localhost:4780/build?name=<name>"`
+   The JSON answer has `ok`, `page` (the page KARL now shows), `errors`
+   (`file` relative to the project, `line`, `message`) and the end of the
+   build `log`. Fix the errors and send it again; only changed files compile.
+2. Look: `curl -s localhost:4780/shot -o shot.png`, then read `shot.png`
+   (1280x800, what the display shows).
+3. Drive it: `curl -s -d '{"cmd":"turn","link":["ENCODER_ROW_2",0],"steps":5}' localhost:4780/probe`
+   (row 0 = top, + = clockwise), `{"cmd":"click","link":["BUTTON_BOTTOM",0]}`,
+   `{"cmd":"snapshot"}` for the page and values. Then look again.
+4. `curl -s "localhost:4780/log?lines=200"`: KARL's log, with your
+   `host->log` lines and crashes.
+5. After a failed build KARL shows the errors until a key is pressed; the next
+   build clears them too. `curl -s localhost:4780/` lists all of this.
+
+A `sim.json` (a `controls.json`) in the folder picks the page KARL shows;
+without one it uses the manifest. Nothing is saved to the user's project.
+
+The real display has no red copper lines or knob outlines in the screenshot:
+check `include/karl/traces.h` and `host->encoderCenter` yourself, or use the
+simulator below for that view.
+
+### Without a KARL (Docker)
 `docker run --rm -v "$PWD":/src ghcr.io/velours-io/karl-sdk:abi1` in the
 project folder builds `dist/<name>.so` (and `dist/sim/` for the simulator).
 Compile errors show there.

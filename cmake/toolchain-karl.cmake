@@ -1,4 +1,4 @@
-# Cross compiling for KARL (Raspberry Pi CM4 / CM5, 64-bit, Debian 12).
+# Cross compiling for KARL (Raspberry Pi CM4 / CM5, 64-bit, Debian 13 trixie, GCC 14).
 # Set by the build image (docker/); use it outside only with the same
 # compiler and the same OpenSceneGraph as KARL.
 

@@ -77,11 +77,55 @@ are append-only, so a plugin keeps working across KARL releases until
 `KARL_SDK_ABI` changes (new compiler or OSG on the OS image). KARL logs and
 skips a library built for another ABI.
 
-## Build
+## Build on your KARL
 
-Plugins are built in a Docker image that holds the compiler and libraries KARL
-itself uses, so a plugin always matches the KARL it runs on. It works the same
-on macOS, Windows and Linux.
+KARL builds plugins itself: its OS has the compiler, CMake and the libraries,
+so a plugin always matches the KARL it runs on. Connect KARL over USB and open
+the KARL Configurator, then send the plugin's folder from a terminal:
+
+```bash
+cd examples/pocket-seq
+tar czf - --exclude='build*' --exclude=dist --exclude=.git . \
+  | curl -s --data-binary @- "localhost:4780/build?name=pocket-seq"
+```
+
+KARL shows the build on its display (upload, configure, compile, link,
+load), then loads the plugin without a restart and shows its page. The answer
+is JSON: `ok`, the `page` it shows, the `errors` with `file`, `line` and
+`message`, and the end of the build `log`. A failed build answers HTTP 422,
+and KARL shows the first errors until any key is pressed.
+
+The page it shows, first found of: the folder's `sim.json` (a
+`controls.json`), a page of yours that already uses the plugin, the plugin's
+own `pages`, or a page made from the manifest (a knob block at the bottom
+left, its keys under it). That page is shown, not saved: your `controls.json`
+stays as it was, and the next start or configurator change brings it back.
+The built library stays installed.
+
+`tar` and `curl` come with macOS, Windows 10 and later, and Linux. The same
+local API:
+
+```bash
+curl -s localhost:4780/shot -o shot.png                       # the display now
+curl -s -d '{"cmd":"turn","link":["ENCODER_ROW_2",0],"steps":5}' localhost:4780/probe
+curl -s -d '{"cmd":"click","link":["BUTTON_BOTTOM",0]}' localhost:4780/probe
+curl -s -d '{"cmd":"snapshot"}' localhost:4780/probe          # page, values, LEDs
+curl -s "localhost:4780/log?lines=200"                        # KARL's log, host->log lines too
+curl -s localhost:4780/                                       # this list
+```
+
+Knob rows count from the top (`ENCODER_ROW_0`), positive steps turn
+clockwise. With more than one KARL connected, add `&karl=<its serial port>`.
+Needs KARL 0.1.85 and KARL Configurator 0.1.16 or later. Only this computer
+reaches the API (127.0.0.1).
+
+Your own project is a `CMakeLists.txt` that includes
+`$KARL_SDK/cmake/KarlPlugin.cmake` and calls `karl_plugin(<name> <sources...>)`;
+copy one of the examples to start.
+
+## Build in Docker
+
+Without a KARL at hand, a Docker image holds the same compiler and libraries:
 
 ```bash
 cd examples/pocket-seq
@@ -90,16 +134,14 @@ docker run --rm -v "$PWD":/src ghcr.io/velours-io/karl-sdk:abi1
 ```
 
 `karl-build clean` as the command starts from scratch, and `bash` gives a
-shell in the image. Your own project is a `CMakeLists.txt` that includes
-`$KARL_SDK/cmake/KarlPlugin.cmake` and calls
-`karl_plugin(<name> <sources...>)`; copy one of the examples to start.
+shell in the image. Install the `.so` from the configurator (Install, below).
 
 The image tag is the ABI: `abi1` builds plugins for every KARL with
 `KARL_SDK_ABI` 1.
 
 ## Try it in the simulator
 
-The same image runs KARL's app on your computer, with the plugin loaded, in a
+Without a KARL, the Docker image runs KARL's app on your computer, with the plugin loaded, in a
 browser tab:
 
 ```bash
@@ -194,7 +236,9 @@ hand in the JSON tab.
 ## Rules
 
 - Everything runs on KARL's UI thread. Keep `frame` short.
-- A crash in a plugin takes KARL down with it. Libraries are never unloaded.
+- A crash in a plugin takes KARL down with it. Libraries are never unloaded:
+  a plugin built on KARL is swapped in beside the old one, which stays in
+  memory until KARL restarts. Stop your own threads in `destroy`.
 - Plugins run with the app's rights. Install only what you trust.
 - `tick`, `clock` and the Live transport events need KARL 0.1.78 or later
   (`KARL_SDK_VERSION` 1.1); `configKey`, the manifest and placing by knob need

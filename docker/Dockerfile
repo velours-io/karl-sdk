@@ -8,7 +8,7 @@
 
 # --- The simulator: KARL's app built for Linux x86_64. This stage holds the
 # app's source and is not part of the published image; only the binary is.
-FROM debian:bookworm-slim AS sim-build
+FROM debian:trixie-slim AS sim-build
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -39,7 +39,7 @@ COPY sdk/docker/karl-manifest.cpp /build/
 RUN g++ -std=c++17 -O2 -I/build/sdk/include /build/karl-manifest.cpp -o /build/karl-manifest -ldl
 
 # --- The published image.
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 # Links the ghcr.io package to the SDK repo (and its license).
 LABEL org.opencontainers.image.source="https://github.com/velours-io/karl-sdk" \

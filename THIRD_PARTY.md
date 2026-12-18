@@ -5,7 +5,7 @@ The SDK's own files are under [LICENSE](LICENSE). The build image
 
 | Software | License | Source |
 |---|---|---|
-| Debian 12 (bookworm) base, GCC 12 aarch64 cross compiler, glibc, libstdc++ | GPL / LGPL with the GCC runtime exception | Debian source packages, https://sources.debian.org |
+| Debian 13 (trixie) base, GCC 14 aarch64 cross compiler, glibc, libstdc++ | GPL / LGPL with the GCC runtime exception | Debian source packages, https://sources.debian.org |
 | OpenSceneGraph 3.7 headers and libraries (as built for KARL) | OpenSceneGraph Public License (LGPL based) | https://github.com/openscenegraph/OpenSceneGraph |
 | OpenThreads | OpenSceneGraph Public License | same repository |
 | nlohmann/json 3.11 (headers) | MIT | https://github.com/nlohmann/json |
