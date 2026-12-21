@@ -708,7 +708,7 @@ Every key, from the schema.
 | `min` | number | Lowest value. |
 | `max` | number | Highest value. |
 | `value` | number | Starting value. |
-| `step` | number | Value change per encoder detent / list step. |
+| `step` | number | Smallest change of the value. The knob turns smoothly, its range over 260 degrees; the value lands on multiples of this. |
 | `roundStep` | boolean | Round the value to the step. |
 | `valueStr` | string | Starting text value. |
 | `valueItems` | array | Named steps: the value walks through these. Two items on an ALT layer make it a toggle. An item ":<name>:" shows that icon (software/app/icons/). |
