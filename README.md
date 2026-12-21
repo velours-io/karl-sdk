@@ -49,6 +49,10 @@ Building pages, not code? [`configs/`](configs/README.md) describes
   time, and KARL's own control there goes quiet until `releaseKey` /
   `releaseEncoder` or the end of the surface. `Input` always carries all of
   them.
+- A claimed key shows its `setColor` as a line along its inner edge.
+  `setKeyStyle` changes that: `FILLED` fills the whole key (on, and meant to
+  be seen), `PLAIN` drops the line (a key that is never on, as BACK), `MUTED` drops it and greys the label (nothing to do now). `setKeySlide` moves
+  a key's label sideways, for a label sliding in from the screen's edge.
 - Text: `makeText` for KARL's look, or `fontPath` and plain `osgText`.
 - KARL's own controls: `addControl` places an Encoder, a Button or a
   MultipleEncoder written as in `controls.json`, drawn and played exactly like
@@ -244,8 +248,8 @@ hand in the JSON tab.
   (`KARL_SDK_VERSION` 1.1); `configKey`, the manifest and placing by knob need
   0.1.79 (1.2); KARL's controls in a surface, OSC and SysEx in, edge scrolling
   and `Plugin::pages` need 0.1.83 (1.3); Live's object model needs 0.1.85
-  (1.4). An older KARL loads the plugin and ignores what it lacks: check a
-  1.3 `Host` function with
+  (1.4); `setKeyStyle` and `setKeySlide` need 0.1.86 (1.5). An older KARL loads the plugin and
+  ignores what it lacks: check a 1.3 `Host` function with
   `KARL_HAS(host, addControl)` before calling it, and set `"minKarl"` in the
   manifest so the configurator says which KARL it needs.
 

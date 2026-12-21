@@ -32,10 +32,10 @@ namespace osgText
 // Host::configKey, Plugin::manifest, surfaces placed by knob; 1.3: KARL's
 // own controls in a surface, OSC and SysEx in, edge scrolling,
 // Plugin::pages; 1.4: Live's object model through liveCall and liveWatch,
-// track meters through liveMeter);
+// track meters through liveMeter; 1.5: Host::setKeyStyle, setKeySlide);
 // a KARL older than a field leaves it unused, which the size checks make
 // safe.
-#define KARL_SDK_VERSION "1.4.0"
+#define KARL_SDK_VERSION "1.5.0"
 
 #if defined(_WIN32)
 #define KARL_PLUGIN_EXPORT extern "C" __declspec(dllexport)
@@ -75,6 +75,15 @@ namespace karl::sdk
         LONG_PRESSED, // held past that
     };
 
+    // How a claimed key wears its color (Host::setKeyStyle).
+    enum class KeyStyle : uint8_t
+    {
+        LINE,   // a line along its inner edge, as KARL's own keys: it can be on or off
+        FILLED, // the whole key in its color: on, and meant to be seen from afar
+        PLAIN,  // no line: it acts and is never on, as BACK
+        MUTED,  // no line, its label grey: nothing to do now
+    };
+
     enum class Font : uint8_t
     {
         REGULAR,
@@ -90,6 +99,7 @@ namespace karl::sdk
     struct Input
     {
         // Absolute knob angle, 0..ANGLE_RESOLUTION-1, -1 = no reading yet.
+        // The sensor's own reading: an untouched knob flickers by a tick.
         int32_t angle[ENCODERS];
         // Steps since the last frame.
         int32_t delta[ENCODERS];
@@ -246,6 +256,13 @@ namespace karl::sdk
         // the returned watch, as a JSON number, each time it moves. Ended by
         // liveUnwatch, like a watch. Check with KARL_HAS(host, liveMeter).
         int (*liveMeter)(const Host *host, const char *trackId);
+
+        // Added in 1.5 (KARL 0.1.86). Check with KARL_HAS(host, setKeyStyle).
+        // How a claimed key wears its color, KeyStyle::LINE until set.
+        void (*setKeyStyle)(const Host *host, int key, KeyStyle style);
+        // Moves a claimed key's label sideways by `x` pixels, 0 its place: a
+        // label sliding in from the screen's edge, a frame at a time.
+        void (*setKeySlide)(const Host *host, int key, float x);
     };
 
     // A Host field the running KARL has: it is inside the table KARL filled.
