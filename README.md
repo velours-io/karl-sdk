@@ -5,7 +5,7 @@ can draw anything on the whole display or part of it, and own any key or knob.
 
 The contract is one header, [`include/karl/sdk.h`](include/karl/sdk.h). Read it
 first. `include/karl/traces.h` is the flex PCB's copper under the display, for
-designing around it. `include/karl/side_menu.h` is a ready-made side menu (below).
+designing around it. `include/karl/side_menu.h` is a ready-made menu (below).
 Using an AI coding assistant? Point it at
 [`AGENTS.md`](AGENTS.md).
 
@@ -54,10 +54,14 @@ Building pages, not code? [`configs/`](configs/README.md) describes
   `setKeyStyle` changes that: `FILLED` fills the whole key (on, and meant to
   be seen), `PLAIN` drops the line (a key that is never on, as BACK), `MUTED` drops it and greys the label (nothing to do now). `setKeySlide` moves
   a key's label sideways, for a label sliding in from the screen's edge.
-- A menu of actions: `SideMenu` in `karl/side_menu.h` slides one panel over the
-  left or right keys, with a name a key and an icon or none, and turns the
-  opener's burger into a cross. `wide` takes it up to the first knobs. It only
-  draws: claim the keys and read their presses as usual. Any KARL can run it.
+- A menu: `SideMenu` in `karl/side_menu.h` slides one panel in from any edge
+  (`edge`), with a name a key and an icon or none, and turns the opener's
+  burger into a cross. `size` 1 covers that edge's keys; each one more adds a
+  column of knobs (from the left or right) or a row (from the top or bottom),
+  with the keys at both ends of it. `setItem` writes on any key it covers,
+  `content()` holds what you draw for its knobs, `covers` and `coversKnob` say
+  what is the menu's now. It only draws: claim the keys and knobs and read them
+  as usual. Any KARL can run it.
 - Text: `makeText` for KARL's look, or `fontPath` and plain `osgText`.
 - KARL's own controls: `addControl` places an Encoder, a Button or a
   MultipleEncoder written as in `controls.json`, drawn and played exactly like

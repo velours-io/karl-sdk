@@ -7,8 +7,8 @@ that KARL loads at startup and draws with OpenSceneGraph (OpenGL, GLSL 1.20).
 
 ## Read first
 1. `include/karl/sdk.h`: the whole interface. Nothing else of KARL is
-   reachable; there is no KARL library to link. `karl/side_menu.h` (a side menu over
-   the left or right keys) is drawing code built on it.
+   reachable; there is no KARL library to link. `karl/side_menu.h` (a menu that slides
+   in from an edge of the screen) is drawing code built on it.
 2. `examples/pocket-seq/`: a plugin on part of a page (4 knobs, 2 keys,
    MIDI out, clock sync, saved state). The closest to most plugins.
 3. `examples/fleet-game/`: a full-page plugin with shaders, particles and an

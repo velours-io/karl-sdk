@@ -1,13 +1,20 @@
-// A menu that slides over the left or right keys, as an app's side drawer:
-// one background for the whole column, a name a key, with an icon or without.
-// The key that opens it shows a burger, which turns into a cross.
+// A menu that slides in from an edge of the screen, as an app's drawer: one
+// background, a name a key, with an icon or without. The key that opens it
+// shows a burger, which turns into a cross.
+//
+// It covers its edge's keys, and with a bigger size the knobs beside them, a
+// column (LEFT, RIGHT) or a row (TOP, BOTTOM) at a time, with the keys at both
+// ends of those.
 //
 // Drawing only, all inside the plugin: it needs nothing of KARL beyond sdk.h.
-// The plugin claims the keys and reads their presses as usual. Under what the
-// menu draws, give a key the label SideMenu::BLANK and KeyStyle::PLAIN.
+// The plugin claims the keys and knobs and reads them as usual; covers() says
+// which are the menu's now. Under an item, give the key the label
+// SideMenu::BLANK and KeyStyle::PLAIN; under the rest of the menu, "".
 //
-//   _menu = std::make_unique<karl::sdk::SideMenu>(host, root, options);
-//   _menu->setItem(2, {"CREATE", "", karl::sdk::icons::plus()});
+//   SideMenu::Options options;
+//   options.name = "CLIP";
+//   _menu = std::make_unique<SideMenu>(host, root, options);
+//   _menu->setItem(2, {"CREATE", "", icons::plus()});
 //   _menu->setOpen(!_menu->isOpen()); // the opener's press
 //   _menu->frame();                   // every Surface::frame
 #pragma once
@@ -20,9 +27,9 @@
 #include <osgText/Text>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -100,13 +107,16 @@ namespace karl::sdk
     struct MenuItem
     {
         std::string label;
-        // The key's second job, none when empty. It takes the label's place
-        // while ALT is held; on a wide menu it always shows, under the label.
+        // The key's second job, none when empty: in the label's place while
+        // ALT is held.
         std::string altLabel;
         // None: the label alone.
         MenuIcon icon;
         // Grey when false.
         bool enabled = true;
+        // For a key with a state, on or off: its colour now, along the key's
+        // inner edge as on KARL's own keys.
+        std::optional<osg::Vec4> line;
     };
 
     class SideMenu
@@ -114,16 +124,18 @@ namespace karl::sdk
     public:
         struct Options
         {
-            // LEFT or RIGHT. The menu covers its eight keys.
+            // LEFT, RIGHT, TOP or BOTTOM: where it comes from.
             Edge edge = Edge::LEFT;
-            // The slot of the key that opens and closes it, and its name.
+            // The key that opens and closes it, a slot of that edge, and its
+            // name.
             int opener = 0;
             std::string name = "MENU";
-            // Out to the first knobs, icons beside the labels. Off: as wide as
-            // the keys, icons over the labels.
-            bool wide = false;
+            // 1: the edge's keys. Each one more: the next column of knobs, or
+            // row for TOP and BOTTOM.
+            int size = 1;
             osg::Vec4 background{0.176f, 0.18f, 0.204f, 1};
-            // Its render bins: this one and the two after, over the rest.
+            // Its render bins: this one and the three after, over the rest.
+            // The menus of a page share them.
             int bin = 20;
         };
 
@@ -133,43 +145,58 @@ namespace karl::sdk
 
         // `root` covers the whole display.
         SideMenu(const Host *host, osg::Group *root, Options options)
-            : _host(host), _options(std::move(options)), _sheetShapes(_options.bin), _itemShapes(_options.bin + 1),
-              _openerShapes(_options.bin + 2)
+            : _host(host), _options(std::move(options))
         {
-            const bool left = _options.edge == Edge::LEFT;
-            _keyWidth = left ? LEFT_KEY : RIGHT_KEY;
-            _keyX = left ? 0 : _host->width - RIGHT_KEY;
-            _width = _options.wide ? WIDE : _keyWidth;
-            _x = left ? 0 : _host->width - _width;
+            _options.size = std::clamp(_options.size, 1, (vertical() ? COLUMNS : ROWS) + 1);
+            _openerLayer = addLayer(root, _options.bin);
+            _openerLayer->addChild(_openerShapes.geometry);
+            _name = makeText(_openerLayer);
 
             _sheet = new osg::PositionAttitudeTransform;
-            _sheet->addChild(_sheetShapes.geometry);
-            _sheet->addChild(_itemShapes.geometry);
-            osg::Group *labels = addTextLayer(_sheet, _options.bin + 1);
-            for (Row &row : _rows)
-            {
-                row.label = makeText(labels);
-                row.alt = makeText(labels);
-            }
             root->addChild(_sheet);
-            root->addChild(_openerShapes.geometry);
-            _name = makeText(addTextLayer(root, _options.bin + 2));
-            drawSheet();
+            addLayer(_sheet, _options.bin + 1)->addChild(_sheetShapes.geometry);
+            _content = addLayer(_sheet, _options.bin + 2);
+            _content->addChild(_itemShapes.geometry);
+            for (const Edge edge : {Edge::LEFT, Edge::RIGHT, Edge::TOP, Edge::BOTTOM})
+            {
+                for (int slot = 0; slot < slotsOn(edge); ++slot)
+                {
+                    if (reaches(edge, slot) && !isOpener(edge, slot))
+                    {
+                        _keys.push_back({edge, slot, {}, makeText(_content)});
+                    }
+                }
+            }
+            const Box sheet = sheetBox();
+            _sheetShapes.box(sheet.x, sheet.y, sheet.width, sheet.height, _options.background);
+            _sheetShapes.commit();
             frame();
         }
 
         SideMenu(const SideMenu &) = delete;
         SideMenu &operator=(const SideMenu &) = delete;
 
-        void setItem(int slot, MenuItem item)
+        // On a key of the menu's own edge.
+        void setItem(int slot, MenuItem item) { setItem(_options.edge, slot, std::move(item)); }
+
+        // On any key it covers.
+        void setItem(Edge edge, int slot, MenuItem item)
         {
-            if (slot < 0 || slot >= KEYS)
+            for (Key &key : _keys)
             {
-                return;
+                if (key.edge == edge && key.slot == slot)
+                {
+                    key.item = std::move(item);
+                    _dirty = true;
+                    return;
+                }
             }
-            _rows[slot].item = std::move(item);
-            _dirty = true;
         }
+
+        // What the plugin adds here moves with the menu, over its background:
+        // the names, values and rings of the knobs it covers, in the
+        // surface's coordinates.
+        osg::Group *content() const { return _content; }
 
         void setOpen(bool open)
         {
@@ -181,6 +208,26 @@ namespace karl::sdk
         // Closed as soon as setOpen says so: the keys have their own jobs back
         // while the menu slides out over them.
         bool isOpen() const { return _open; }
+
+        // This key is the menu's now. Never its opener.
+        bool covers(Edge edge, int slot) const { return _open && reaches(edge, slot) && !isOpener(edge, slot); }
+
+        // This knob is the menu's now. Row 0 is the top one.
+        bool coversKnob(int row, int column) const
+        {
+            const int deep = _options.size - 1;
+            switch (_options.edge)
+            {
+            case Edge::LEFT:
+                return _open && column < deep;
+            case Edge::RIGHT:
+                return _open && column >= COLUMNS - deep;
+            case Edge::TOP:
+                return _open && row < deep;
+            default:
+                return _open && row >= ROWS - deep;
+            }
+        }
 
         void setOpenerEnabled(bool enabled)
         {
@@ -208,9 +255,11 @@ namespace karl::sdk
             _travel = _open ? std::min(_travel + step, 1.0f) : std::max(_travel - step, 0.0f);
             // In: fast, then settling. Out: the same backwards.
             const float shown = 1 - std::pow(1 - _travel, 3.0f);
-            const float away = (1 - shown) * (_width + (_options.wide ? SHADOW : 0));
-            _sheet->setPosition(osg::Vec3(_options.edge == Edge::LEFT ? -away : away, 0, 0));
+            placeSheet(1 - shown);
             _sheet->setNodeMask(_travel > 0 ? ~0u : 0u);
+            // Over its own sheet while it is out, under another menu's when
+            // it is not.
+            setBin(_openerLayer, _travel > 0 ? _options.bin + 3 : _options.bin);
             if (_dirty)
             {
                 _dirty = false;
@@ -222,59 +271,74 @@ namespace karl::sdk
     private:
         using Clock = std::chrono::steady_clock;
 
-        // KARL's side keys: eight an edge, between the rows of top and bottom
-        // keys.
-        static constexpr int KEYS = 8;
+        // KARL's panel: 4 rows of 6 knobs, eight keys down each side (two a
+        // row), twelve over and under (two a column). The keys over and under
+        // reach a little into the knobs' cells.
+        static constexpr int ROWS = 4;
+        static constexpr int COLUMNS = 6;
+        static constexpr int SIDE_KEYS = 2 * ROWS;
+        static constexpr int LONG_KEYS = 2 * COLUMNS;
+        static constexpr float CELL_WIDTH = 188.25f;
+        static constexpr float CELL_HEIGHT = 189;
+        static constexpr float CELLS_X = 75.25f;
+        static constexpr float CELLS_Y = 22;
         static constexpr float LEFT_KEY = 71.25f;
         static constexpr float RIGHT_KEY = 75.25f;
-        static constexpr float KEY_HEIGHT = 94.5f;
-        static constexpr float EDGE_HEIGHT = 22;
-        static constexpr float GAP = 2;
+        static constexpr float LONG_KEY_HEIGHT = 28;
 
-        // Short of the first knobs, which hide what is under them.
-        static constexpr float WIDE = 116;
-        static constexpr float SHADOW = 22;
-        static constexpr float RADIUS = 6;
         static constexpr float SLIDE_MS = 200;
 
-        static constexpr float LABEL_SIZE = 12;
-        static constexpr float ALT_SIZE = 11;
-        static constexpr float MIN_SIZE = 8;
+        static constexpr float SIDE_LABEL = 12;
+        static constexpr float LONG_LABEL = 13;
+        static constexpr float MIN_LABEL = 8;
         static constexpr float MARGIN = 5;
-        static constexpr float ICON = 22;
-        // An icon over its label: their middles from the key's.
+        // On a side key, an icon over its label: their middles from the key's.
+        static constexpr float SIDE_ICON = 22;
         static constexpr float ICON_UP = 11;
         static constexpr float LABEL_DOWN = 15;
-        // An icon beside its label, on a wide menu.
-        static constexpr float WIDE_ICON = 18;
-        static constexpr float WIDE_ICON_X = 20;
-        static constexpr float WIDE_LABEL_X = 38;
-        static constexpr float WIDE_LINE = 7;
-        // The burger: three bars, and how far apart.
-        static constexpr float BAR = 20;
-        static constexpr float BAR_GAP = 6;
+        // On a key over or under, beside it.
+        static constexpr float LONG_ICON = 16;
+        static constexpr float ICON_GAP = 5;
+        // Those keys' labels sit this far from the middle, off the line.
+        static constexpr float OFF_LINE = 1.5f;
+        // The burger: three bars, how far apart, and its middle and its
+        // name's from a side key's.
+        static constexpr float SIDE_BAR = 20;
+        static constexpr float SIDE_BAR_GAP = 6;
+        static constexpr float LONG_BAR = 14;
+        static constexpr float LONG_BAR_GAP = 4.5f;
         static constexpr float BAR_THICK = 2;
         static constexpr float OPENER_UP = 12;
+        // A state's line, as KARL's keys have it.
+        static constexpr float LINE = 3;
+        static constexpr float LINE_EDGE = 2;
+        static constexpr float LINE_END = 5;
 
         static osg::Vec4 ink() { return {0.9f, 0.91f, 0.94f, 1}; }
         static osg::Vec4 grey() { return {0.45f, 0.46f, 0.5f, 1}; }
-        static osg::Vec4 amber() { return {1.0f, 0.7f, 0.1f, 1}; }
 
-        struct Row
+        struct Box
         {
-            MenuItem item;
-            osg::ref_ptr<osgText::Text> label;
-            osg::ref_ptr<osgText::Text> alt;
+            float x, y, width, height;
+            osg::Vec2 middle() const { return {x + width / 2, y + height / 2}; }
         };
 
-        // Triangles with a colour a corner, in one render bin.
+        struct Key
+        {
+            Edge edge;
+            int slot;
+            MenuItem item;
+            osg::ref_ptr<osgText::Text> label;
+        };
+
+        // Triangles with a colour a corner.
         struct Shapes
         {
             osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
             osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
             osg::ref_ptr<osg::Vec4Array> colors = new osg::Vec4Array;
 
-            explicit Shapes(int bin)
+            Shapes()
             {
                 geometry->setDataVariance(osg::Object::DYNAMIC);
                 geometry->setUseDisplayList(false);
@@ -284,10 +348,8 @@ namespace karl::sdk
                 geometry->addPrimitiveSet(new osg::DrawArrays(GL_TRIANGLES, 0, 0));
                 osg::StateSet *state = geometry->getOrCreateStateSet();
                 state->setMode(GL_LIGHTING, osg::StateAttribute::OFF);
-                state->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
                 state->setMode(GL_BLEND, osg::StateAttribute::ON);
                 state->setAttributeAndModes(new osg::BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));
-                state->setRenderBinDetails(bin, "RenderBin");
             }
 
             void clear()
@@ -306,39 +368,27 @@ namespace karl::sdk
                 geometry->dirtyBound();
             }
 
-            void corner(const osg::Vec2 &at, const osg::Vec4 &color)
-            {
-                vertices->push_back({at.x(), at.y(), 0});
-                colors->push_back(color);
-            }
-
             void triangle(const osg::Vec2 &a, const osg::Vec2 &b, const osg::Vec2 &c, const osg::Vec4 &color)
             {
-                corner(a, color);
-                corner(b, color);
-                corner(c, color);
+                for (const osg::Vec2 &corner : {a, b, c})
+                {
+                    vertices->push_back({corner.x(), corner.y(), 0});
+                    colors->push_back(color);
+                }
             }
 
-            // From one colour at its left to another at its right.
-            void box(float x, float y, float w, float h, const osg::Vec4 &from, const osg::Vec4 &to)
+            void box(float x, float y, float w, float h, const osg::Vec4 &color)
             {
-                corner({x, y}, from);
-                corner({x + w, y}, to);
-                corner({x + w, y + h}, to);
-                corner({x, y}, from);
-                corner({x + w, y + h}, to);
-                corner({x, y + h}, from);
+                triangle({x, y}, {x + w, y}, {x + w, y + h}, color);
+                triangle({x, y}, {x + w, y + h}, {x, y + h}, color);
             }
 
-            void box(float x, float y, float w, float h, const osg::Vec4 &color) { box(x, y, w, h, color, color); }
-
-            // A part of a disc, from one angle to another.
-            void slice(const osg::Vec2 &at, float radius, double from, double to, const osg::Vec4 &color)
+            void disc(const osg::Vec2 &at, float radius, const osg::Vec4 &color)
             {
                 constexpr int STEPS = 10;
                 auto on = [&](int i)
                 {
-                    const double a = from + (to - from) * i / STEPS;
+                    const double a = 2 * osg::PI * i / STEPS;
                     return at + osg::Vec2(std::cos(a), std::sin(a)) * radius;
                 };
                 for (int i = 0; i < STEPS; ++i)
@@ -350,8 +400,8 @@ namespace karl::sdk
             // With round ends.
             void line(const osg::Vec2 &a, const osg::Vec2 &b, float thick, const osg::Vec4 &color)
             {
-                slice(a, thick / 2, 0, 2 * osg::PI, color);
-                slice(b, thick / 2, 0, 2 * osg::PI, color);
+                disc(a, thick / 2, color);
+                disc(b, thick / 2, color);
                 osg::Vec2 along = b - a;
                 if (along.normalize() <= 0)
                 {
@@ -366,19 +416,26 @@ namespace karl::sdk
         // Texts of one font share their state with KARL's own, so the bin and
         // the depth are set on a group above them. KARL's key plates write
         // depth: with the test on, they hide what is drawn over them.
-        static osg::Group *addTextLayer(osg::Group *parent, int bin)
+        static osg::ref_ptr<osg::Group> addLayer(osg::Group *parent, int bin)
         {
             osg::ref_ptr<osg::Group> layer = new osg::Group;
-            osg::StateSet *state = layer->getOrCreateStateSet();
-            state->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF | osg::StateAttribute::OVERRIDE);
-            state->setRenderBinDetails(bin, "RenderBin", osg::StateSet::OVERRIDE_RENDERBIN_DETAILS);
+            layer->getOrCreateStateSet()->setMode(GL_DEPTH_TEST,
+                                                  osg::StateAttribute::OFF | osg::StateAttribute::OVERRIDE);
+            setBin(layer, bin);
             parent->addChild(layer);
             return layer;
         }
 
+        static void setBin(osg::Group *layer, int bin)
+        {
+            layer->getOrCreateStateSet()->setRenderBinDetails(bin, "RenderBin",
+                                                              osg::StateSet::OVERRIDE_RENDERBIN_DETAILS);
+        }
+
         osg::ref_ptr<osgText::Text> makeText(osg::Group *layer)
         {
-            osg::ref_ptr<osgText::Text> text = _host->makeText(_host, "", LABEL_SIZE, Font::REGULAR);
+            osg::ref_ptr<osgText::Text> text = _host->makeText(_host, "", SIDE_LABEL, Font::REGULAR);
+            text->setAlignment(osgText::Text::CENTER_CENTER);
             layer->addChild(text);
             return text;
         }
@@ -401,37 +458,89 @@ namespace karl::sdk
             {
                 return width;
             }
-            const float smaller = std::max(size * room / width, MIN_SIZE);
+            const float smaller = std::max(size * room / width, MIN_LABEL);
             text.setCharacterSize(smaller);
             return width * smaller / size;
         }
 
-        static float mix(float a, float b, float t) { return a + (b - a) * t; }
+        static bool onSide(Edge edge) { return edge == Edge::LEFT || edge == Edge::RIGHT; }
+        static int slotsOn(Edge edge) { return onSide(edge) ? SIDE_KEYS : LONG_KEYS; }
+        bool vertical() const { return onSide(_options.edge); }
+        bool isOpener(Edge edge, int slot) const { return edge == _options.edge && slot == _options.opener; }
 
-        float middleOf(int slot) const { return _host->height - EDGE_HEIGHT - KEY_HEIGHT * (slot + 0.5f); }
-
-        // One plate for the column, its corners round towards the knobs.
-        void drawSheet()
+        // Open, the menu is over this key: its own edge's, and those at both
+        // ends of the knobs it takes, two a column or a row.
+        bool reaches(Edge edge, int slot) const
         {
-            const bool left = _options.edge == Edge::LEFT;
-            const osg::Vec4 &color = _options.background;
-            const float bottom = EDGE_HEIGHT + GAP;
-            const float height = KEYS * KEY_HEIGHT - 2 * GAP;
-            const float inner = left ? _x + _width - RADIUS : _x;
-            const float turn = left ? _x + _width - RADIUS : _x + RADIUS;
-            _sheetShapes.box(left ? _x : _x + RADIUS, bottom, _width - RADIUS, height, color);
-            _sheetShapes.box(inner, bottom + RADIUS, RADIUS, height - 2 * RADIUS, color);
-            const double top = left ? 0 : osg::PI_2;
-            const double under = left ? -osg::PI_2 : osg::PI;
-            _sheetShapes.slice({turn, bottom + height - RADIUS}, RADIUS, top, top + osg::PI_2, color);
-            _sheetShapes.slice({turn, bottom + RADIUS}, RADIUS, under, under + osg::PI_2, color);
-            if (_options.wide)
+            if (edge == _options.edge)
             {
-                const osg::Vec4 dark(0, 0, 0, 0.5f), none(0, 0, 0, 0);
-                _sheetShapes.box(left ? _x + _width : _x - SHADOW, bottom, SHADOW, height, left ? dark : none,
-                                 left ? none : dark);
+                return slot >= 0 && slot < slotsOn(edge);
             }
-            _sheetShapes.commit();
+            if (onSide(edge) == vertical())
+            {
+                return false;
+            }
+            const int deep = 2 * (_options.size - 1);
+            const bool fromFirst = _options.edge == Edge::LEFT || _options.edge == Edge::TOP;
+            return fromFirst ? slot >= 0 && slot < deep : slot >= slotsOn(edge) - deep && slot < slotsOn(edge);
+        }
+
+        // Whole across the screen, corners included.
+        Box sheetBox() const
+        {
+            const int deep = _options.size - 1;
+            const float wide = _host->width;
+            const float high = _host->height;
+            const float across = CELLS_X + deep * CELL_WIDTH;
+            const float down = CELLS_Y + deep * CELL_HEIGHT;
+            switch (_options.edge)
+            {
+            case Edge::LEFT:
+                return {0, 0, deep > 0 ? across : LEFT_KEY, high};
+            case Edge::RIGHT:
+                return {wide - across, 0, across, high};
+            case Edge::TOP:
+                return {0, high - (deep > 0 ? down : LONG_KEY_HEIGHT), wide, deep > 0 ? down : LONG_KEY_HEIGHT};
+            default:
+                return {0, 0, wide, deep > 0 ? down : LONG_KEY_HEIGHT};
+            }
+        }
+
+        Box keyBox(Edge edge, int slot) const
+        {
+            if (onSide(edge))
+            {
+                const float height = CELL_HEIGHT / 2;
+                const float width = edge == Edge::LEFT ? LEFT_KEY : RIGHT_KEY;
+                return {edge == Edge::LEFT ? 0 : _host->width - width, CELLS_Y + (SIDE_KEYS - 1 - slot) * height, width,
+                        height};
+            }
+            const float width = CELL_WIDTH / 2;
+            return {CELLS_X + slot * width, edge == Edge::TOP ? _host->height - LONG_KEY_HEIGHT : 0, width,
+                    LONG_KEY_HEIGHT};
+        }
+
+        // Off the line along the key's inner edge.
+        static osg::Vec2 longMiddle(Edge edge, const Box &box)
+        {
+            return box.middle() + osg::Vec2(0, edge == Edge::TOP ? OFF_LINE : -OFF_LINE);
+        }
+
+        // `away`: 0 in its place, 1 out of the screen.
+        void placeSheet(float away)
+        {
+            const Box sheet = sheetBox();
+            switch (_options.edge)
+            {
+            case Edge::LEFT:
+                return _sheet->setPosition(osg::Vec3(-away * sheet.width, 0, 0));
+            case Edge::RIGHT:
+                return _sheet->setPosition(osg::Vec3(away * sheet.width, 0, 0));
+            case Edge::TOP:
+                return _sheet->setPosition(osg::Vec3(0, away * sheet.height, 0));
+            default:
+                return _sheet->setPosition(osg::Vec3(0, -away * sheet.height, 0));
+            }
         }
 
         void drawIcon(const MenuIcon &icon, const osg::Vec2 &middle, float size, const osg::Vec4 &color)
@@ -456,82 +565,108 @@ namespace karl::sdk
         void drawItems()
         {
             _itemShapes.clear();
-            for (int slot = 0; slot < KEYS; ++slot)
+            for (Key &key : _keys)
             {
-                if (_options.wide)
+                const Box box = keyBox(key.edge, key.slot);
+                if (onSide(key.edge))
                 {
-                    drawWide(_rows[slot], middleOf(slot));
+                    drawOnSide(key, box);
                 }
                 else
                 {
-                    drawNarrow(_rows[slot], middleOf(slot));
+                    drawOnLong(key, box);
+                }
+                if (key.item.line)
+                {
+                    drawLine(key.edge, box, *key.item.line);
                 }
             }
             _itemShapes.commit();
         }
 
-        void drawNarrow(Row &row, float y)
+        const std::string &labelOf(const MenuItem &item) const
         {
-            const MenuItem &item = row.item;
-            const osg::Vec4 color = item.enabled ? ink() : grey();
-            const float x = _keyX + _keyWidth / 2;
-            const bool icon = !item.icon.empty();
-            if (icon)
-            {
-                drawIcon(item.icon, {x, y + ICON_UP}, ICON, color);
-            }
-            row.label->setAlignment(osgText::Text::CENTER_CENTER);
-            row.label->setPosition(osg::Vec3(x, icon ? y - LABEL_DOWN : y, 0));
-            write(*row.label, _alt && !item.altLabel.empty() ? item.altLabel : item.label, LABEL_SIZE,
-                  _keyWidth - 2 * MARGIN, color);
+            return _alt && !item.altLabel.empty() ? item.altLabel : item.label;
         }
 
-        void drawWide(Row &row, float y)
+        // The icon over the label.
+        void drawOnSide(Key &key, const Box &box)
         {
-            const MenuItem &item = row.item;
-            const bool icon = !item.icon.empty();
-            const bool second = !item.altLabel.empty();
-            const osg::Vec4 on = item.enabled ? ink() : grey();
+            const osg::Vec4 color = key.item.enabled ? ink() : grey();
+            const osg::Vec2 middle = box.middle();
+            const bool icon = !key.item.icon.empty();
             if (icon)
             {
-                drawIcon(item.icon, {_x + WIDE_ICON_X, y}, WIDE_ICON, on);
+                drawIcon(key.item.icon, middle + osg::Vec2(0, ICON_UP), SIDE_ICON, color);
             }
-            const float x = _x + (icon ? WIDE_LABEL_X : WIDE_ICON_X - WIDE_ICON / 2);
-            const float room = _x + _width - MARGIN - x;
-            // ALT held: the second job is the one the key does.
-            row.label->setAlignment(osgText::Text::LEFT_CENTER);
-            row.label->setPosition(osg::Vec3(x, second ? y + WIDE_LINE : y, 0));
-            write(*row.label, item.label, LABEL_SIZE, room, second && _alt ? grey() : on);
-            row.alt->setAlignment(osgText::Text::LEFT_CENTER);
-            row.alt->setPosition(osg::Vec3(x, y - WIDE_LINE, 0));
-            write(*row.alt, item.altLabel, ALT_SIZE, room, _alt ? on : amber());
+            key.label->setPosition(osg::Vec3(middle.x(), icon ? middle.y() - LABEL_DOWN : middle.y(), 0));
+            write(*key.label, labelOf(key.item), SIDE_LABEL, box.width - 2 * MARGIN, color);
+        }
+
+        // The icon beside the label, the two in the middle.
+        void drawOnLong(Key &key, const Box &box)
+        {
+            const osg::Vec4 color = key.item.enabled ? ink() : grey();
+            const osg::Vec2 middle = longMiddle(key.edge, box);
+            const float beside = key.item.icon.empty() ? 0 : LONG_ICON + ICON_GAP;
+            const float width = write(*key.label, labelOf(key.item), LONG_LABEL, box.width - 2 * MARGIN - beside, color);
+            key.label->setPosition(osg::Vec3(middle.x() + beside / 2, middle.y(), 0));
+            if (beside > 0)
+            {
+                drawIcon(key.item.icon, middle - osg::Vec2((width + ICON_GAP) / 2, 0), LONG_ICON, color);
+            }
+        }
+
+        void drawLine(Edge edge, const Box &box, const osg::Vec4 &color)
+        {
+            if (onSide(edge))
+            {
+                const float x = edge == Edge::LEFT ? box.x + box.width - LINE_EDGE - LINE : box.x + LINE_EDGE;
+                _itemShapes.box(x, box.y + LINE_END, LINE, box.height - 2 * LINE_END, color);
+                return;
+            }
+            const float y = edge == Edge::TOP ? box.y + LINE_EDGE : box.y + box.height - LINE_EDGE - LINE;
+            _itemShapes.box(box.x + LINE_END, y, box.width - 2 * LINE_END, LINE, color);
         }
 
         // The burger, its outer bars turning into a cross as the menu comes.
         void drawOpener(float shown)
         {
             const osg::Vec4 color = _openerEnabled ? ink() : grey();
-            const float middle = _keyX + _keyWidth / 2;
-            const float y = middleOf(_options.opener);
-            _name->setAlignment(osgText::Text::CENTER_CENTER);
-            const float width = write(*_name, _open ? "CLOSE" : _options.name, LABEL_SIZE, _keyWidth - 2 * MARGIN, color);
-            // On a wide menu they go from one over the other to side by side.
-            const float aside = _options.wide ? shown : 0;
-            const osg::Vec2 icon(mix(middle, _x + WIDE_ICON_X, aside), mix(y + OPENER_UP, y, aside));
-            const osg::Vec2 name(mix(middle, _x + WIDE_LABEL_X + width / 2, aside), mix(y - OPENER_UP, y, aside));
-            _name->setPosition(osg::Vec3(name.x(), name.y(), 0));
+            const Box box = keyBox(_options.edge, _options.opener);
+            const std::string name = _open ? "CLOSE" : _options.name;
+            const bool side = vertical();
+            const float bar = side ? SIDE_BAR : LONG_BAR;
+            const float gap = side ? SIDE_BAR_GAP : LONG_BAR_GAP;
+            osg::Vec2 burger;
+            osg::Vec2 label;
+            if (side)
+            {
+                write(*_name, name, SIDE_LABEL, box.width - 2 * MARGIN, color);
+                burger = box.middle() + osg::Vec2(0, OPENER_UP);
+                label = box.middle() - osg::Vec2(0, OPENER_UP);
+            }
+            else
+            {
+                const float beside = bar + ICON_GAP;
+                const float width = write(*_name, name, LONG_LABEL, box.width - 2 * MARGIN - beside, color);
+                const osg::Vec2 middle = longMiddle(_options.edge, box);
+                burger = middle - osg::Vec2((width + ICON_GAP) / 2, 0);
+                label = middle + osg::Vec2(beside / 2, 0);
+            }
+            _name->setPosition(osg::Vec3(label.x(), label.y(), 0));
 
             _openerShapes.clear();
             const float turn = -shown * static_cast<float>(osg::PI_4);
-            for (int bar : {1, 0, -1})
+            for (int which : {1, 0, -1})
             {
-                const float half = (BAR - BAR_THICK) / 2 * (bar == 0 ? 1 - shown : 1);
+                const float half = (bar - BAR_THICK) / 2 * (which == 0 ? 1 - shown : 1);
                 if (half <= 0)
                 {
                     continue;
                 }
-                const osg::Vec2 centre = icon + osg::Vec2(0, bar * BAR_GAP * (1 - shown));
-                const osg::Vec2 along = osg::Vec2(std::cos(turn * bar), std::sin(turn * bar)) * half;
+                const osg::Vec2 centre = burger + osg::Vec2(0, which * gap * (1 - shown));
+                const osg::Vec2 along = osg::Vec2(std::cos(turn * which), std::sin(turn * which)) * half;
                 _openerShapes.line(centre - along, centre + along, BAR_THICK, color);
             }
             _openerShapes.commit();
@@ -539,17 +674,15 @@ namespace karl::sdk
 
         const Host *_host;
         Options _options;
-        float _keyX = 0;
-        float _keyWidth = 0;
-        float _x = 0;
-        float _width = 0;
 
         Shapes _sheetShapes;
         Shapes _itemShapes;
         Shapes _openerShapes;
         osg::ref_ptr<osg::PositionAttitudeTransform> _sheet;
+        osg::ref_ptr<osg::Group> _content;
+        osg::ref_ptr<osg::Group> _openerLayer;
         osg::ref_ptr<osgText::Text> _name;
-        std::array<Row, KEYS> _rows;
+        std::vector<Key> _keys;
 
         bool _open = false;
         bool _alt = false;
