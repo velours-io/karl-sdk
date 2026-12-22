@@ -62,7 +62,9 @@ Building pages, not code? [`configs/`](configs/README.md) describes
   bottom), with the keys at both ends of it. `setItem` writes on any key it covers,
   `content()` holds what you draw for its knobs, `covers` and `coversKnob` say
   what is the menu's now. It only draws: claim the keys and knobs and read them
-  as usual. Any KARL can run it.
+  as usual. Any KARL can run it. For controls that only send MIDI, OSC or Live
+  values, KARL's own `Menu` control does this with no plugin
+  (`configs/17-menus.json`), with the same look from the same header.
 - Text: `makeText` for KARL's look, or `fontPath` and plain `osgText`.
 - KARL's own controls: `addControl` places an Encoder, a Button or a
   MultipleEncoder written as in `controls.json`, drawn and played exactly like
