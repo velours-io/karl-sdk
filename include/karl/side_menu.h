@@ -43,8 +43,12 @@ namespace karl::sdk
         std::vector<std::vector<osg::Vec2>> lines;
         // Filled boxes: left, top, width, height.
         std::vector<osg::Vec4> boxes;
+        // Or a character of an icon font, its 24 units from the baseline to
+        // the height of a capital (KARL's own icons, fonts/KarlIcons.ttf).
+        std::string glyph;
+        osg::ref_ptr<osgText::Font> font;
 
-        bool empty() const { return lines.empty() && boxes.empty(); }
+        bool empty() const { return lines.empty() && boxes.empty() && glyph.empty(); }
     };
 
     namespace icons
@@ -106,6 +110,7 @@ namespace karl::sdk
 
     struct MenuItem
     {
+        // On a LEFT or RIGHT key it may have a second line ("GRID\n1/16").
         std::string label;
         // The key's second job, none when empty: in the label's place while
         // ALT is held.
@@ -117,6 +122,14 @@ namespace karl::sdk
         // For a key with a state, on or off: its colour now, along the key's
         // inner edge as on KARL's own keys.
         std::optional<osg::Vec4> line;
+        // A list: a dot per entry in the line's place and colour, all but the
+        // current one grey.
+        int steps = 0;
+        int step = 0;
+        // Slots it takes: this one, or this one and the next.
+        int span = 1;
+        // At both ends of a key of two: one goes back, the other on.
+        bool arrows = false;
     };
 
     class SideMenu
@@ -142,6 +155,62 @@ namespace karl::sdk
             int bin = 20;
         };
 
+        // KARL's panel: 4 rows of 6 knobs, eight keys down each side (two a
+        // row), twelve over and under (two a column).
+        static constexpr int ROWS = 4;
+        static constexpr int COLUMNS = 6;
+
+        static int slotsOn(Edge edge) { return onSide(edge) ? SIDE_KEYS : LONG_KEYS; }
+
+        // The biggest size: the edge's keys and every knob.
+        static int maxSize(Edge edge) { return (onSide(edge) ? COLUMNS : ROWS) + 1; }
+
+        // Whether a menu from `edge` is over a key: its own edge's, those at
+        // both ends of the knobs it takes, two a column or a row, and the
+        // corner keys at the ends of its edge (KARL's ALT, which still works).
+        static bool reachesKey(Edge edge, int size, Edge key, int slot)
+        {
+            if (key == Edge::CORNER_TOP || key == Edge::CORNER_BOTTOM)
+            {
+                return onSide(edge) ? slot == (edge == Edge::LEFT ? 0 : 1)
+                                    : (key == Edge::CORNER_TOP) == (edge == Edge::TOP) && (slot == 0 || slot == 1);
+            }
+            if (slot < 0 || slot >= slotsOn(key))
+            {
+                return false;
+            }
+            if (key == edge)
+            {
+                return true;
+            }
+            if (onSide(key) == onSide(edge))
+            {
+                return false;
+            }
+            const int deep = 2 * (size - 1);
+            const bool fromFirst = edge == Edge::LEFT || edge == Edge::TOP;
+            return fromFirst ? slot < deep : slot >= slotsOn(key) - deep;
+        }
+
+        // Whether it is over a knob. Row 0 is the top one.
+        static bool reachesKnob(Edge edge, int size, int row, int column)
+        {
+            const int deep = size - 1;
+            switch (edge)
+            {
+            case Edge::LEFT:
+                return column < deep;
+            case Edge::RIGHT:
+                return column >= COLUMNS - deep;
+            case Edge::TOP:
+                return row < deep;
+            case Edge::BOTTOM:
+                return row >= ROWS - deep;
+            default:
+                return false;
+            }
+        }
+
         // KARL writes nothing on the key and keeps its LED in the key's color.
         // With an empty label the LED is off.
         static constexpr const char *BLANK = " ";
@@ -150,14 +219,15 @@ namespace karl::sdk
         SideMenu(const Host *host, osg::Group *root, Options options)
             : _host(host), _options(std::move(options))
         {
-            _options.size = std::clamp(_options.size, 1, (vertical() ? COLUMNS : ROWS) + 1);
+            _options.size = std::clamp(_options.size, 1, maxSize(_options.edge));
             _openerLayer = addLayer(root, _options.bin);
             _openerLayer->addChild(_openerShapes.geometry);
             _name = makeText(_openerLayer);
 
             _sheet = new osg::PositionAttitudeTransform;
             root->addChild(_sheet);
-            addLayer(_sheet, _options.bin + 1)->addChild(_sheetShapes.geometry);
+            _sheetLayer = addLayer(_sheet, _options.bin + 1);
+            _sheetLayer->addChild(_sheetShapes.geometry);
             _content = addLayer(_sheet, _options.bin + 2);
             _content->addChild(_itemShapes.geometry);
             for (const Edge edge : {Edge::LEFT, Edge::RIGHT, Edge::TOP, Edge::BOTTOM})
@@ -166,7 +236,7 @@ namespace karl::sdk
                 {
                     if (reaches(edge, slot) && !isOpener(edge, slot))
                     {
-                        _keys.push_back({edge, slot, {}, makeText(_content)});
+                        _keys.push_back({edge, slot, {}, makeText(_content), nullptr});
                     }
                 }
             }
@@ -201,10 +271,29 @@ namespace karl::sdk
         // surface's coordinates.
         osg::Group *content() const { return _content; }
 
-        void setOpen(bool open)
+        // `slide`: false puts it there at once.
+        void setOpen(bool open, bool slide = true)
         {
             _open = open;
             _movedAt = Clock::now();
+            _dirty = true;
+            if (!slide)
+            {
+                _travel = open ? 1.0f : 0.0f;
+            }
+        }
+
+        // Other bins than Options::bin, for a menu that opens over one still
+        // sliding out.
+        void setBin(int bin)
+        {
+            if (bin == _options.bin)
+            {
+                return;
+            }
+            _options.bin = bin;
+            setBin(_sheetLayer, bin + 1);
+            setBin(_content, bin + 2);
             _dirty = true;
         }
 
@@ -218,18 +307,7 @@ namespace karl::sdk
         // This knob is the menu's now. Row 0 is the top one.
         bool coversKnob(int row, int column) const
         {
-            const int deep = _options.size - 1;
-            switch (_options.edge)
-            {
-            case Edge::LEFT:
-                return _open && column < deep;
-            case Edge::RIGHT:
-                return _open && column >= COLUMNS - deep;
-            case Edge::TOP:
-                return _open && row < deep;
-            default:
-                return _open && row >= ROWS - deep;
-            }
+            return _open && reachesKnob(_options.edge, _options.size, row, column);
         }
 
         void setName(const std::string &name)
@@ -280,11 +358,7 @@ namespace karl::sdk
     private:
         using Clock = std::chrono::steady_clock;
 
-        // KARL's panel: 4 rows of 6 knobs, eight keys down each side (two a
-        // row), twelve over and under (two a column). The keys over and under
-        // reach a little into the knobs' cells.
-        static constexpr int ROWS = 4;
-        static constexpr int COLUMNS = 6;
+        // The keys over and under reach a little into the knobs' cells.
         static constexpr int SIDE_KEYS = 2 * ROWS;
         static constexpr int LONG_KEYS = 2 * COLUMNS;
         static constexpr float CELL_WIDTH = 188.25f;
@@ -305,6 +379,9 @@ namespace karl::sdk
         static constexpr float SIDE_ICON = 22;
         static constexpr float ICON_UP = 11;
         static constexpr float LABEL_DOWN = 15;
+        // Over a label of two lines, both a little higher.
+        static constexpr float ICON_UP_TWO = 20;
+        static constexpr float LABEL_DOWN_TWO = 13;
         // On a key over or under, beside it.
         static constexpr float LONG_ICON = 16;
         static constexpr float ICON_GAP = 5;
@@ -322,9 +399,28 @@ namespace karl::sdk
         static constexpr float LINE = 3;
         static constexpr float LINE_EDGE = 2;
         static constexpr float LINE_END = 5;
+        // A list's dots and a wide key's arrows, as KARL's keys have them.
+        static constexpr float DOT = 1.6f;
+        static constexpr float DOTS_END = 8;
+        static constexpr float ARROW = 8;
+        static constexpr float ARROW_END = 11;
 
-        static osg::Vec4 ink() { return {0.9f, 0.91f, 0.94f, 1}; }
-        static osg::Vec4 grey() { return {0.45f, 0.46f, 0.5f, 1}; }
+        // The icon font's capitals, of its size.
+        static constexpr float GLYPH_HEIGHT = 0.727f;
+        inline static const std::string ELLIPSIS = "\xE2\x80\xA6";
+
+        // On a dark background, and on the opener's own key.
+        inline static const osg::Vec4 INK{0.9f, 0.91f, 0.94f, 1};
+        inline static const osg::Vec4 GREY{0.45f, 0.46f, 0.5f, 1};
+
+        // Light on a dark background, dark on a light one.
+        osg::Vec4 ink() const { return onLight() ? osg::Vec4(0.05f, 0.05f, 0.06f, 1) : INK; }
+        osg::Vec4 grey() const { return onLight() ? osg::Vec4(0.4f, 0.41f, 0.44f, 1) : GREY; }
+        bool onLight() const
+        {
+            const osg::Vec4 &back = _options.background;
+            return 0.299f * back.r() + 0.587f * back.g() + 0.114f * back.b() > 0.55f;
+        }
 
         struct Box
         {
@@ -338,6 +434,8 @@ namespace karl::sdk
             int slot;
             MenuItem item;
             osg::ref_ptr<osgText::Text> label;
+            // For an icon that is a character.
+            osg::ref_ptr<osgText::Text> glyph;
         };
 
         // Triangles with a colour a corner.
@@ -456,7 +554,7 @@ namespace karl::sdk
             return box.valid() ? box.xMax() - box.xMin() : 0.0f;
         }
 
-        // In `room`, smaller when it has to be. Returns its width.
+        // In `room`: smaller when it has to be, then cut. Returns its width.
         static float write(osgText::Text &text, const std::string &words, float size, float room, const osg::Vec4 &color)
         {
             text.setCharacterSize(size);
@@ -469,30 +567,54 @@ namespace karl::sdk
             }
             const float smaller = std::max(size * room / width, MIN_LABEL);
             text.setCharacterSize(smaller);
-            return width * smaller / size;
+            float left = width * smaller / size;
+            std::string shorter = words;
+            while (left > room && shorter.size() > ELLIPSIS.size())
+            {
+                shorter = cutLongestLine(shorter);
+                text.setText(shorter, osgText::String::ENCODING_UTF8);
+                left = widthOf(text);
+            }
+            return left;
+        }
+
+        // Its last character gone, "…" there instead.
+        static std::string cutLongestLine(const std::string &words)
+        {
+            size_t start = 0;
+            size_t length = 0;
+            for (size_t from = 0; from <= words.size();)
+            {
+                const size_t to = std::min(words.find('\n', from), words.size());
+                if (to - from > length)
+                {
+                    start = from;
+                    length = to - from;
+                }
+                from = to + 1;
+            }
+            std::string line = words.substr(start, length);
+            if (line.size() >= ELLIPSIS.size() && line.compare(line.size() - ELLIPSIS.size(), ELLIPSIS.size(), ELLIPSIS) == 0)
+            {
+                line.resize(line.size() - ELLIPSIS.size());
+            }
+            // All the bytes of a UTF-8 character.
+            while (!line.empty() && (line.back() & 0xC0) == 0x80)
+            {
+                line.pop_back();
+            }
+            if (!line.empty())
+            {
+                line.pop_back();
+            }
+            return words.substr(0, start) + line + ELLIPSIS + words.substr(start + length);
         }
 
         static bool onSide(Edge edge) { return edge == Edge::LEFT || edge == Edge::RIGHT; }
-        static int slotsOn(Edge edge) { return onSide(edge) ? SIDE_KEYS : LONG_KEYS; }
         bool vertical() const { return onSide(_options.edge); }
         bool isOpener(Edge edge, int slot) const { return edge == _options.edge && slot == _options.opener; }
 
-        // Open, the menu is over this key: its own edge's, and those at both
-        // ends of the knobs it takes, two a column or a row.
-        bool reaches(Edge edge, int slot) const
-        {
-            if (edge == _options.edge)
-            {
-                return slot >= 0 && slot < slotsOn(edge);
-            }
-            if (onSide(edge) == vertical())
-            {
-                return false;
-            }
-            const int deep = 2 * (_options.size - 1);
-            const bool fromFirst = _options.edge == Edge::LEFT || _options.edge == Edge::TOP;
-            return fromFirst ? slot >= 0 && slot < deep : slot >= slotsOn(edge) - deep && slot < slotsOn(edge);
-        }
+        bool reaches(Edge edge, int slot) const { return reachesKey(_options.edge, _options.size, edge, slot); }
 
         // Whole across the screen, corners included.
         Box sheetBox() const
@@ -529,6 +651,21 @@ namespace karl::sdk
                     LONG_KEY_HEIGHT};
         }
 
+        // With the next key's when it spans two.
+        Box itemBox(const Key &key) const
+        {
+            Box box = keyBox(key.edge, key.slot);
+            const int span = std::clamp(key.item.span, 1, slotsOn(key.edge) - key.slot);
+            if (onSide(key.edge))
+            {
+                box.y -= (span - 1) * box.height;
+                box.height *= span;
+                return box;
+            }
+            box.width *= span;
+            return box;
+        }
+
         // Off the line along the key's inner edge.
         static osg::Vec2 longMiddle(Edge edge, const Box &box)
         {
@@ -552,9 +689,32 @@ namespace karl::sdk
             }
         }
 
-        static void drawIcon(Shapes &shapes, const MenuIcon &icon, const osg::Vec2 &middle, float size,
-                             const osg::Vec4 &color)
+        // How wide the icon is: a character of a font as wide as it is, and
+        // written in `glyph`, made in `layer` the first time; a drawing square.
+        float setGlyph(osg::ref_ptr<osgText::Text> &glyph, osg::Group *layer, const MenuIcon &icon, float size,
+                       const osg::Vec4 &color)
         {
+            if (icon.glyph.empty())
+            {
+                return icon.empty() ? 0 : size;
+            }
+            if (!glyph.valid())
+            {
+                glyph = makeText(layer);
+                glyph->setAlignment(osgText::Text::CENTER_BASE_LINE);
+            }
+            glyph->setFont(icon.font);
+            return write(*glyph, icon.glyph, size / GLYPH_HEIGHT, 2 * size, color);
+        }
+
+        static void drawIcon(Shapes &shapes, osgText::Text *glyph, const MenuIcon &icon, const osg::Vec2 &middle,
+                             float size, const osg::Vec4 &color)
+        {
+            if (!icon.glyph.empty())
+            {
+                glyph->setPosition(osg::Vec3(middle.x(), middle.y() - size / 2, 0));
+                return;
+            }
             const float unit = size / 24;
             auto at = [&](const osg::Vec2 &p)
             { return middle + osg::Vec2(p.x() - 12, 12 - p.y()) * unit; };
@@ -577,7 +737,11 @@ namespace karl::sdk
             _itemShapes.clear();
             for (Key &key : _keys)
             {
-                const Box box = keyBox(key.edge, key.slot);
+                const Box box = itemBox(key);
+                if (key.glyph.valid())
+                {
+                    key.glyph->setText("");
+                }
                 if (onSide(key.edge))
                 {
                     drawOnSide(key, box);
@@ -586,9 +750,17 @@ namespace karl::sdk
                 {
                     drawOnLong(key, box);
                 }
-                if (key.item.line)
+                if (key.item.steps > 0)
+                {
+                    drawDots(key, box);
+                }
+                else if (key.item.line)
                 {
                     drawLine(key.edge, box, *key.item.line);
+                }
+                if (key.item.arrows)
+                {
+                    drawArrows(key, box);
                 }
             }
             _itemShapes.commit();
@@ -599,18 +771,29 @@ namespace karl::sdk
             return _alt && !item.altLabel.empty() ? item.altLabel : item.label;
         }
 
+        // These keys are too low for two.
+        static std::string oneLine(std::string words)
+        {
+            std::replace(words.begin(), words.end(), '\n', ' ');
+            return words;
+        }
+
         // The icon over the label.
         void drawOnSide(Key &key, const Box &box)
         {
             const osg::Vec4 color = key.item.enabled ? ink() : grey();
             const osg::Vec2 middle = box.middle();
-            const bool icon = !key.item.icon.empty();
+            const bool icon = setGlyph(key.glyph, _content, key.item.icon, SIDE_ICON, color) > 0;
+            const std::string &label = labelOf(key.item);
+            const bool twoLines = label.find('\n') != std::string::npos;
             if (icon)
             {
-                drawIcon(_itemShapes, key.item.icon, middle + osg::Vec2(0, ICON_UP), SIDE_ICON, color);
+                const float up = label.empty() ? 0 : twoLines ? ICON_UP_TWO : ICON_UP;
+                drawIcon(_itemShapes, key.glyph, key.item.icon, middle + osg::Vec2(0, up), SIDE_ICON, color);
             }
-            key.label->setPosition(osg::Vec3(middle.x(), icon ? middle.y() - LABEL_DOWN : middle.y(), 0));
-            write(*key.label, labelOf(key.item), SIDE_LABEL, box.width - 2 * MARGIN, color);
+            const float down = !icon ? 0 : twoLines ? LABEL_DOWN_TWO : LABEL_DOWN;
+            key.label->setPosition(osg::Vec3(middle.x(), middle.y() - down, 0));
+            write(*key.label, label, SIDE_LABEL, box.width - 2 * MARGIN, color);
         }
 
         // The icon beside the label, the two in the middle.
@@ -618,12 +801,18 @@ namespace karl::sdk
         {
             const osg::Vec4 color = key.item.enabled ? ink() : grey();
             const osg::Vec2 middle = longMiddle(key.edge, box);
-            const float beside = key.item.icon.empty() ? 0 : LONG_ICON + ICON_GAP;
-            const float width = write(*key.label, labelOf(key.item), LONG_LABEL, box.width - 2 * MARGIN - beside, color);
+            const float icon = setGlyph(key.glyph, _content, key.item.icon, LONG_ICON, color);
+            const float beside = icon > 0 ? icon + ICON_GAP : 0;
+            const float arrows = key.item.arrows ? 2 * ARROW_END : 0;
+            const float width = write(*key.label, oneLine(labelOf(key.item)), LONG_LABEL,
+                                      box.width - 2 * MARGIN - beside - arrows, color);
+            // An icon alone is in the middle.
+            const bool alone = width <= 0;
             key.label->setPosition(osg::Vec3(middle.x() + beside / 2, middle.y(), 0));
-            if (beside > 0)
+            if (icon > 0)
             {
-                drawIcon(_itemShapes, key.item.icon, middle - osg::Vec2((width + ICON_GAP) / 2, 0), LONG_ICON, color);
+                drawIcon(_itemShapes, key.glyph, key.item.icon,
+                         middle - osg::Vec2(alone ? 0 : (width + ICON_GAP) / 2, 0), LONG_ICON, color);
             }
         }
 
@@ -639,16 +828,60 @@ namespace karl::sdk
             _itemShapes.box(box.x + LINE_END, y, box.width - 2 * LINE_END, LINE, color);
         }
 
+        // Along the line's place: up a side key, left to right on the others.
+        void drawDots(const Key &key, const Box &box)
+        {
+            const osg::Vec4 color = key.item.line.value_or(ink());
+            const int last = std::max(1, key.item.steps - 1);
+            for (int i = 0; i < key.item.steps; ++i)
+            {
+                const float at = static_cast<float>(i) / last;
+                osg::Vec2 middle;
+                if (onSide(key.edge))
+                {
+                    middle.x() = key.edge == Edge::LEFT ? box.x + box.width - LINE_EDGE - LINE / 2
+                                                        : box.x + LINE_EDGE + LINE / 2;
+                    middle.y() = box.y + DOTS_END + at * (box.height - 2 * DOTS_END);
+                }
+                else
+                {
+                    middle.x() = box.x + DOTS_END + at * (box.width - 2 * DOTS_END);
+                    middle.y() = key.edge == Edge::TOP ? box.y + LINE_EDGE + LINE / 2
+                                                       : box.y + box.height - LINE_EDGE - LINE / 2;
+                }
+                _itemShapes.disc(middle, DOT, i == key.item.step ? color : grey());
+            }
+        }
+
+        void drawArrows(const Key &key, const Box &box)
+        {
+            const osg::Vec4 color = key.item.enabled ? key.item.line.value_or(ink()) : grey();
+            const osg::Vec2 middle = onSide(key.edge) ? box.middle() : longMiddle(key.edge, box);
+            for (const float way : {-1.0f, 1.0f})
+            {
+                const osg::Vec2 ahead = onSide(key.edge) ? osg::Vec2(0, way) : osg::Vec2(way, 0);
+                const osg::Vec2 across(-ahead.y(), ahead.x());
+                const float half = (onSide(key.edge) ? box.height : box.width) / 2;
+                const osg::Vec2 at = middle + ahead * (half - ARROW_END);
+                _itemShapes.triangle(at - ahead * (ARROW / 4) - across * (ARROW / 2),
+                                     at - ahead * (ARROW / 4) + across * (ARROW / 2), at + ahead * (ARROW * 0.66f), color);
+            }
+        }
+
         // Its icon, or the burger, its outer bars turning into a cross as the
         // menu comes.
         void drawOpener(float shown)
         {
-            const osg::Vec4 color = _openerEnabled ? ink() : grey();
+            const osg::Vec4 on = _travel > 0 ? ink() : INK;
+            const osg::Vec4 off = _travel > 0 ? grey() : GREY;
+            const osg::Vec4 color = _openerEnabled ? on : off;
             const Box box = keyBox(_options.edge, _options.opener);
             const std::string &name = _open ? _options.openName : _options.name;
             const bool side = vertical();
-            const bool icon = !_options.icon.empty();
-            const float bar = side ? SIDE_BAR : icon ? LONG_ICON : LONG_BAR;
+            const float size = side ? SIDE_ICON : LONG_ICON;
+            const float wide = setGlyph(_openerGlyph, _openerLayer, _options.icon, size, color);
+            const bool icon = wide > 0;
+            const float bar = side ? SIDE_BAR : icon ? wide : LONG_BAR;
             const float gap = side ? SIDE_BAR_GAP : LONG_BAR_GAP;
             osg::Vec2 burger;
             osg::Vec2 label;
@@ -663,7 +896,7 @@ namespace karl::sdk
             else
             {
                 const float beside = bar + ICON_GAP;
-                const float width = write(*_name, name, LONG_LABEL, box.width - 2 * MARGIN - beside, color);
+                const float width = write(*_name, oneLine(name), LONG_LABEL, box.width - 2 * MARGIN - beside, color);
                 const osg::Vec2 middle = longMiddle(_options.edge, box);
                 burger = middle - osg::Vec2((width + ICON_GAP) / 2, 0);
                 label = middle + osg::Vec2(beside / 2, 0);
@@ -673,7 +906,7 @@ namespace karl::sdk
             _openerShapes.clear();
             if (icon)
             {
-                drawIcon(_openerShapes, _options.icon, burger, side ? SIDE_ICON : LONG_ICON, color);
+                drawIcon(_openerShapes, _openerGlyph, _options.icon, burger, size, color);
                 _openerShapes.commit();
                 return;
             }
@@ -699,9 +932,11 @@ namespace karl::sdk
         Shapes _itemShapes;
         Shapes _openerShapes;
         osg::ref_ptr<osg::PositionAttitudeTransform> _sheet;
+        osg::ref_ptr<osg::Group> _sheetLayer;
         osg::ref_ptr<osg::Group> _content;
         osg::ref_ptr<osg::Group> _openerLayer;
         osg::ref_ptr<osgText::Text> _name;
+        osg::ref_ptr<osgText::Text> _openerGlyph;
         std::vector<Key> _keys;
 
         bool _open = false;
