@@ -1,0 +1,36 @@
+{
+  "name": "Menus",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "voice",
+      "name": "VOICE",
+      "controls": [
+        { "id": "cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#3e9bf0", "min": 0, "max": 127, "value": 90, "midiEnabled": true, "midiType": "CC", "midiControl": 74 },
+        { "id": "reso", "name": "Reso", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#3e9bf0", "min": 0, "max": 127, "value": 20, "midiEnabled": true, "midiType": "CC", "midiControl": 71 },
+        { "id": "hold", "name": "HOLD", "type": "Button", "link": ["BUTTON_LEFT", 1], "color": "#f5a524", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 64 },
+
+        { "id": "fx-menu", "name": "FX", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 2, "color": "#2d2e34",
+          "controls": [
+            { "id": "chorus", "name": "CHORUS", "type": "Button", "link": ["BUTTON_LEFT", 1], "icon": ":random-smooth:", "color": "#6a5fd6", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 93 },
+            { "id": "delay", "name": "DELAY", "type": "Button", "link": ["BUTTON_LEFT", 2], "icon": ":delay:", "color": "#46a758", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 94 },
+            { "id": "room", "name": "ROOM", "type": "Button", "link": ["BUTTON_LEFT", 4], "size": 2, "color": "#e5484d", "list": true, "min": 0, "max": 127, "value": 0, "valueItems": ["PLATE", "HALL", "SPRING"], "midiEnabled": true, "midiType": "CC", "midiControl": 80 },
+            { "id": "resend", "name": "RESEND", "type": "Button", "link": ["BUTTON_LEFT", 7], "icon": ":midi:", "onPress": "sendEvent('RESEND_PAGE', {})",
+              "alt": { "id": "to-mixer", "name": "MIXER", "onPress": "sendEvent('SELECT_PAGE', { pageId: 'mixer' })" } },
+            { "id": "chorus-mix", "name": "Chorus", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#6a5fd6", "min": 0, "max": 127, "value": 64, "midiEnabled": true, "midiType": "CC", "midiControl": 85 },
+            { "id": "delay-mix", "name": "Delay", "type": "Encoder", "link": ["ENCODER_ROW_1", 0], "color": "#46a758", "min": 0, "max": 127, "value": 30, "midiEnabled": true, "midiType": "CC", "midiControl": 86 },
+            { "id": "room-mix", "name": "Room", "type": "Encoder", "link": ["ENCODER_ROW_2", 0], "color": "#e5484d", "min": 0, "max": 127, "value": 45, "midiEnabled": true, "midiType": "CC", "midiControl": 91 }
+          ] },
+
+        { "id": "tune-menu", "name": "TUNE", "type": "Menu", "link": ["BUTTON_BOTTOM", 0], "color": "#243b33",
+          "controls": [
+            { "id": "octave", "name": "OCTAVE", "type": "Button", "link": ["BUTTON_BOTTOM", 2], "size": 2, "color": "#46a758", "list": true, "min": 0, "max": 127, "value": 64, "valueItems": ["-2", "-1", "0", "+1", "+2"], "midiEnabled": true, "midiType": "CC", "midiControl": 87 },
+            { "id": "glide", "name": "GLIDE", "type": "Button", "link": ["BUTTON_BOTTOM", 4], "icon": ":glide:", "color": "#46a758", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 65 }
+          ] }
+      ]
+    },
+    { "id": "mixer", "name": "MIXER", "controls": [
+      { "id": "volume", "name": "Volume", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 7 }
+    ] }
+  ]
+}

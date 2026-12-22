@@ -82,7 +82,7 @@ A knob with a range. `min`, `max` and `value` (the starting value) set it. `step
 
 `valueItems` gives the knob named steps. The steps spread evenly over `min`..`max`: four items over 0..127 send 0, 42, 85 and 127. `midiValues` sets the MIDI value of each item when the device expects others (a synth that takes 0, 1, 2, 3).
 
-An item written `":name:"` draws an icon. Icons: ad adsr ahdsr arp-down arp-random arp-up arp-updown arrow-down arrow-left arrow-right arrow-up asr bandpass bell bipolar bitcrush check chord clip clock close comb decay-exp delay dice eq fader fm formant glide hard-sync headphones heart high-shelf highpass-res highpass keys knob legato link lock loop low-shelf lowpass-res lowpass metronome mic midi minus moon mute noise notch note notes one-shot pan pause phase play plus power pulse-narrow pulse pwm ramp random-smooth record reverb ring rise-exp sample-hold saw-steps saw shark shuffle sine-abs sine-half sine sliders speaker square star steps stop sun supersaw tape tri-skew triangle unipolar unison unlock velocity vinyl.
+An item written `":name:"` draws an icon. Icons: ad adsr ahdsr arp-down arp-random arp-up arp-updown arrow-down arrow-left arrow-right arrow-up asr bandpass bell bipolar bitcrush check chord clip clock close comb crop decay-exp delay dice duplicate eq fader fm formant glide hard-sync headphones heart high-shelf highpass-res highpass keys knob legato link lock loop low-shelf lowpass-res lowpass magnet metronome mic midi minus moon mute noise notch note notes one-shot pan pause phase play plus power pulse-narrow pulse pwm ramp random-smooth record reverb ring rise-exp sample-hold saw-steps saw shark shuffle sine-abs sine-half sine sliders speaker square star steps stop sun supersaw tape trash tri-skew triangle twice unipolar unison unlock velocity vinyl.
 
 By default the names are written around the ring. `"showValue": false` shows dots there.
 
@@ -338,6 +338,68 @@ With `"select": {"mode": "control", "control": {"type": "Encoder", "link": [...]
           ] }
       ]
     }
+  ]
+}
+```
+
+## Menus
+
+A `Menu` keeps controls behind a key. Press the key and a panel slides in from its edge; press it again and it closes. Use one for the settings you need now and then, so the page keeps its keys and knobs for playing.
+
+`link` is the key that opens it, on any of the four edges. `size` sets how much it covers:
+
+| `size` | From `BUTTON_LEFT` or `BUTTON_RIGHT` | From `BUTTON_TOP` or `BUTTON_BOTTOM` |
+|---|---|---|
+| 1 (default) | the 8 keys of that edge | the 12 keys of that edge |
+| 2 | and the first column of knobs, with the two keys above it and the two below | and the first row of knobs, with the two keys at each end of it |
+| 3, 4... | one more column each, up to 7 | one more row each, up to 5 |
+
+`controls` is what the menu holds: `Encoder`, `Button` (`size` 1 or 2) and `MultipleEncoder`. They are written as on a page, with links to the keys and knobs the menu covers, all but the key that opens it. They keep their values and follow MIDI, OSC and scripts while the menu is closed.
+
+A key in a menu can also have:
+
+- `icon`: an icon drawn with its name, `":trash:"`.
+- `alt`: a second job, with its own `id` and `name`. ALT and a press run its `onPress`, or step its value.
+
+`color` is the panel's colour and `name` what the key reads. The key shows a burger, then a cross and CLOSE while the menu is open. `icon` puts an icon of yours there for both, and `openName` a word in place of CLOSE. While a menu is open, the controls it covers are hidden and do nothing; the rest of the page works as usual. A page can have several menus, and opening one closes the other. Changing page closes them.
+
+`17-menus.json`
+
+```json
+{
+  "name": "Menus",
+  "midiDefaults": { "port": 0, "channel": 1 },
+  "pages": [
+    {
+      "id": "voice",
+      "name": "VOICE",
+      "controls": [
+        { "id": "cutoff", "name": "Cutoff", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#3e9bf0", "min": 0, "max": 127, "value": 90, "midiEnabled": true, "midiType": "CC", "midiControl": 74 },
+        { "id": "reso", "name": "Reso", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#3e9bf0", "min": 0, "max": 127, "value": 20, "midiEnabled": true, "midiType": "CC", "midiControl": 71 },
+        { "id": "hold", "name": "HOLD", "type": "Button", "link": ["BUTTON_LEFT", 1], "color": "#f5a524", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 64 },
+
+        { "id": "fx-menu", "name": "FX", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 2, "color": "#2d2e34",
+          "controls": [
+            { "id": "chorus", "name": "CHORUS", "type": "Button", "link": ["BUTTON_LEFT", 1], "icon": ":random-smooth:", "color": "#6a5fd6", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 93 },
+            { "id": "delay", "name": "DELAY", "type": "Button", "link": ["BUTTON_LEFT", 2], "icon": ":delay:", "color": "#46a758", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 94 },
+            { "id": "room", "name": "ROOM", "type": "Button", "link": ["BUTTON_LEFT", 4], "size": 2, "color": "#e5484d", "list": true, "min": 0, "max": 127, "value": 0, "valueItems": ["PLATE", "HALL", "SPRING"], "midiEnabled": true, "midiType": "CC", "midiControl": 80 },
+            { "id": "resend", "name": "RESEND", "type": "Button", "link": ["BUTTON_LEFT", 7], "icon": ":midi:", "onPress": "sendEvent('RESEND_PAGE', {})",
+              "alt": { "id": "to-mixer", "name": "MIXER", "onPress": "sendEvent('SELECT_PAGE', { pageId: 'mixer' })" } },
+            { "id": "chorus-mix", "name": "Chorus", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "color": "#6a5fd6", "min": 0, "max": 127, "value": 64, "midiEnabled": true, "midiType": "CC", "midiControl": 85 },
+            { "id": "delay-mix", "name": "Delay", "type": "Encoder", "link": ["ENCODER_ROW_1", 0], "color": "#46a758", "min": 0, "max": 127, "value": 30, "midiEnabled": true, "midiType": "CC", "midiControl": 86 },
+            { "id": "room-mix", "name": "Room", "type": "Encoder", "link": ["ENCODER_ROW_2", 0], "color": "#e5484d", "min": 0, "max": 127, "value": 45, "midiEnabled": true, "midiType": "CC", "midiControl": 91 }
+          ] },
+
+        { "id": "tune-menu", "name": "TUNE", "type": "Menu", "link": ["BUTTON_BOTTOM", 0], "color": "#243b33",
+          "controls": [
+            { "id": "octave", "name": "OCTAVE", "type": "Button", "link": ["BUTTON_BOTTOM", 2], "size": 2, "color": "#46a758", "list": true, "min": 0, "max": 127, "value": 64, "valueItems": ["-2", "-1", "0", "+1", "+2"], "midiEnabled": true, "midiType": "CC", "midiControl": 87 },
+            { "id": "glide", "name": "GLIDE", "type": "Button", "link": ["BUTTON_BOTTOM", 4], "icon": ":glide:", "color": "#46a758", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 65 }
+          ] }
+      ]
+    },
+    { "id": "mixer", "name": "MIXER", "controls": [
+      { "id": "volume", "name": "Volume", "type": "Encoder", "link": ["ENCODER_ROW_0", 0], "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 7 }
+    ] }
   ]
 }
 ```
@@ -642,13 +704,14 @@ One page using every knob: oscillators, filter, envelopes, effects, a voice mode
 
 KARL rejects a file that breaks the schema or one of these rules, or drops the control that breaks it:
 
-- Every page `id` is unique, and every control `id` is unique across all pages. Ids inside switcher instances, `alt` and `encoders` count too.
+- Every page `id` is unique, and every control `id` is unique across all pages. Ids inside switcher instances, menus, `alt` and `encoders` count too.
 - A page's `type` is `"Page"` or left out.
-- Two controls on one slot: the second is not built. A switcher holds every slot of every instance and of its selector.
+- Two controls on one slot: the second is not built. A switcher holds every slot of every instance and of its selector. A menu holds the key that opens it.
 - Knob columns are 0 to 5. Top and bottom keys are 0 to 11, left and right keys 0 to 7, and a wide key must fit.
 - A `"size": 2` key starts on an even slot.
 - Leave the corner keys free: they are ALT.
 - `Encoder` and `Button` need a `link`. `Switcher` needs an `id`, `select` and `instances`.
+- `Menu` is one of a page's `controls` or a global control. It cannot be inside a switcher or another menu. Its controls sit on slots it covers, one control per slot, and leave the key that opens it free.
 - A `label` names a label of the same page. `linkToLabel` needs a `label` and exactly two `valueItems`.
 - `midiValues` has one value per item of `valueItems`.
 - A switcher's MIDI is CC only, and each `midiValue` is 0 to 127.
@@ -700,11 +763,11 @@ Every key, from the schema.
 |---|---|---|
 | `id` | string | Unique across the project. Generated by the configurator. |
 | `name` | string | Shown on the display. |
-| `type` | string | Control type: Encoder, Button, MultipleEncoder, Switcher, PageLinks, Text, Observer, Clock, Snapshots, or a plugin's (AbletonPage, an extension's such as RmeStrips-... or StepSequencer). |
-| `link` | link | The physical slot: ["ENCODER_ROW_0", 3], ["BUTTON_TOP", 5]... |
+| `type` | string | Control type: Encoder, Button, MultipleEncoder, Switcher, Menu, PageLinks, Text, Observer, Clock, Snapshots, or a plugin's (AbletonPage, an extension's such as RmeStrips-... or StepSequencer). |
+| `link` | link | The physical slot: ["ENCODER_ROW_0", 3], ["BUTTON_TOP", 5]... A menu's is the key that opens it, on the edge it slides in from. |
 | `color` | string | #RRGGBB. Without one, a switcher instance's colour or white. |
 | `label` | string | Id of a page label. The control only sends while its label is active. |
-| `size` | integer | Buttons: slots taken along the edge. |
+| `size` | integer | Buttons: slots taken along the edge. Menu: 1 is the keys of its edge, each one more adds a whole column of knobs (from BUTTON_LEFT or BUTTON_RIGHT, up to 7) or row (from BUTTON_TOP or BUTTON_BOTTOM, up to 5), with the keys at both ends of them. |
 | `min` | number | Lowest value. |
 | `max` | number | Highest value. |
 | `value` | number | Starting value. |
@@ -743,9 +806,12 @@ Every key, from the schema.
 | `onPress` | string | JavaScript run on press, e.g. sendEvent('SELECT_PAGE', { pageId: 'mix' }) or sendEvent('RESEND_PAGE', {}) (send every value on the page again). |
 | `onValueChange` | string | JavaScript function (value, str) => ..., run on every change. |
 | `valueToString` | string | JavaScript function (value) => string: how the value is printed. |
-| `alt` | control | Encoders: the layer reached with ALT held. No type, no link. |
+| `alt` | control | Encoders: the layer reached with ALT held. Keys in a Menu: their second job, ALT + press runs its onPress, or steps its value. No type, no link. |
 | `encoders` | array | MultipleEncoder: the parameters ALT+turn walks through. |
 | `children` | array | A group's controls, built on the group's link. |
+| `controls` | array | Menu: what is in it, on the keys and knobs it covers. Encoder, Button (size 1 or 2) and MultipleEncoder, linked as on a page. |
+| `icon` | string | A Menu and the keys in it: an icon drawn with the name, ":<name>:" (software/app/icons/), e.g. ":trash:". A menu's own stays on its key while it is open, in place of the burger and the cross. |
+| `openName` | string | Menu: what its key reads while it is open (default CLOSE). |
 | `instances` | array | Switcher: sets of controls on the same slots, one shown at a time. With MIDI on the switcher (midiEnabled, midiChannel, midiControl, CC only), picking an instance sends its midiValue and that CC coming in picks it. |
 | `select` | object | Switcher: how an instance is picked. |
 | `links` | array | PageLinks: pages, lists and groups. |
