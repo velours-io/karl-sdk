@@ -56,9 +56,10 @@ Building pages, not code? [`configs/`](configs/README.md) describes
   a key's label sideways, for a label sliding in from the screen's edge.
 - A menu: `SideMenu` in `karl/side_menu.h` slides one panel in from any edge
   (`edge`), with a name a key and an icon or none, and turns the opener's
-  burger into a cross. `size` 1 covers that edge's keys; each one more adds a
-  column of knobs (from the left or right) or a row (from the top or bottom),
-  with the keys at both ends of it. `setItem` writes on any key it covers,
+  burger into a cross, or keeps your own `icon` there, with `openName` under it
+  (a trash can that asks CONFIRM?). `size` 1 covers that edge's keys; each one
+  more adds a column of knobs (from the left or right) or a row (from the top or
+  bottom), with the keys at both ends of it. `setItem` writes on any key it covers,
   `content()` holds what you draw for its knobs, `covers` and `coversKnob` say
   what is the menu's now. It only draws: claim the keys and knobs and read them
   as usual. Any KARL can run it.

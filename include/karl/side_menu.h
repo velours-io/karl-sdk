@@ -127,9 +127,12 @@ namespace karl::sdk
             // LEFT, RIGHT, TOP or BOTTOM: where it comes from.
             Edge edge = Edge::LEFT;
             // The key that opens and closes it, a slot of that edge, and its
-            // name.
+            // name ("NEW\nTRACK": on two lines), closed and open.
             int opener = 0;
             std::string name = "MENU";
+            std::string openName = "CLOSE";
+            // In the burger's place, open too. None: the burger, then the cross.
+            MenuIcon icon;
             // 1: the edge's keys. Each one more: the next column of knobs, or
             // row for TOP and BOTTOM.
             int size = 1;
@@ -227,6 +230,12 @@ namespace karl::sdk
             default:
                 return _open && row >= ROWS - deep;
             }
+        }
+
+        void setName(const std::string &name)
+        {
+            _dirty = _dirty || name != _options.name;
+            _options.name = name;
         }
 
         void setOpenerEnabled(bool enabled)
@@ -543,7 +552,8 @@ namespace karl::sdk
             }
         }
 
-        void drawIcon(const MenuIcon &icon, const osg::Vec2 &middle, float size, const osg::Vec4 &color)
+        static void drawIcon(Shapes &shapes, const MenuIcon &icon, const osg::Vec2 &middle, float size,
+                             const osg::Vec4 &color)
         {
             const float unit = size / 24;
             auto at = [&](const osg::Vec2 &p)
@@ -552,13 +562,13 @@ namespace karl::sdk
             {
                 for (size_t i = 1; i < points.size(); ++i)
                 {
-                    _itemShapes.line(at(points[i - 1]), at(points[i]), 2 * unit, color);
+                    shapes.line(at(points[i - 1]), at(points[i]), 2 * unit, color);
                 }
             }
             for (const osg::Vec4 &box : icon.boxes)
             {
                 const osg::Vec2 corner = at({box.x(), box.y() + box.w()});
-                _itemShapes.box(corner.x(), corner.y(), box.z() * unit, box.w() * unit, color);
+                shapes.box(corner.x(), corner.y(), box.z() * unit, box.w() * unit, color);
             }
         }
 
@@ -597,7 +607,7 @@ namespace karl::sdk
             const bool icon = !key.item.icon.empty();
             if (icon)
             {
-                drawIcon(key.item.icon, middle + osg::Vec2(0, ICON_UP), SIDE_ICON, color);
+                drawIcon(_itemShapes, key.item.icon, middle + osg::Vec2(0, ICON_UP), SIDE_ICON, color);
             }
             key.label->setPosition(osg::Vec3(middle.x(), icon ? middle.y() - LABEL_DOWN : middle.y(), 0));
             write(*key.label, labelOf(key.item), SIDE_LABEL, box.width - 2 * MARGIN, color);
@@ -613,7 +623,7 @@ namespace karl::sdk
             key.label->setPosition(osg::Vec3(middle.x() + beside / 2, middle.y(), 0));
             if (beside > 0)
             {
-                drawIcon(key.item.icon, middle - osg::Vec2((width + ICON_GAP) / 2, 0), LONG_ICON, color);
+                drawIcon(_itemShapes, key.item.icon, middle - osg::Vec2((width + ICON_GAP) / 2, 0), LONG_ICON, color);
             }
         }
 
@@ -629,22 +639,26 @@ namespace karl::sdk
             _itemShapes.box(box.x + LINE_END, y, box.width - 2 * LINE_END, LINE, color);
         }
 
-        // The burger, its outer bars turning into a cross as the menu comes.
+        // Its icon, or the burger, its outer bars turning into a cross as the
+        // menu comes.
         void drawOpener(float shown)
         {
             const osg::Vec4 color = _openerEnabled ? ink() : grey();
             const Box box = keyBox(_options.edge, _options.opener);
-            const std::string name = _open ? "CLOSE" : _options.name;
+            const std::string &name = _open ? _options.openName : _options.name;
             const bool side = vertical();
-            const float bar = side ? SIDE_BAR : LONG_BAR;
+            const bool icon = !_options.icon.empty();
+            const float bar = side ? SIDE_BAR : icon ? LONG_ICON : LONG_BAR;
             const float gap = side ? SIDE_BAR_GAP : LONG_BAR_GAP;
             osg::Vec2 burger;
             osg::Vec2 label;
             if (side)
             {
                 write(*_name, name, SIDE_LABEL, box.width - 2 * MARGIN, color);
-                burger = box.middle() + osg::Vec2(0, OPENER_UP);
-                label = box.middle() - osg::Vec2(0, OPENER_UP);
+                // A second line goes under the first: the burger stays put.
+                const auto breaks = std::count(name.begin(), name.end(), '\n');
+                burger = box.middle() + osg::Vec2(0, icon ? ICON_UP : OPENER_UP);
+                label = box.middle() - osg::Vec2(0, (icon ? LABEL_DOWN : OPENER_UP) + breaks * SIDE_LABEL / 2);
             }
             else
             {
@@ -657,6 +671,12 @@ namespace karl::sdk
             _name->setPosition(osg::Vec3(label.x(), label.y(), 0));
 
             _openerShapes.clear();
+            if (icon)
+            {
+                drawIcon(_openerShapes, _options.icon, burger, side ? SIDE_ICON : LONG_ICON, color);
+                _openerShapes.commit();
+                return;
+            }
             const float turn = -shown * static_cast<float>(osg::PI_4);
             for (int which : {1, 0, -1})
             {
