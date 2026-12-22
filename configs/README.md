@@ -700,6 +700,30 @@ One page using every knob: oscillators, filter, envelopes, effects, a voice mode
 }
 ```
 
+## A set with menus
+
+[18-menu-set.json](18-menu-set.json) is a synth, a mixer and a drum machine that fill every knob and keep the rest in ten menus. Open it for a menu close to the one you want:
+
+| Menu | Opens from | `size` | What it shows |
+|---|---|---|---|
+| PAGES | `BUTTON_TOP` 11, in `globalControls` | 1 | one key per page, on every page. Each `onPress` sends `SELECT_PAGE` |
+| FX | `BUTTON_LEFT` 0 | 3 | effect switches with icons, two columns of knobs, and a list and a switch on the bottom keys under them |
+| ARP | `BUTTON_RIGHT` 0 | 2 | lists on side keys, one or two slots tall. Its own `icon`, and `openName` DONE |
+| LFO | `BUTTON_TOP` 0 | 2 | a list of wave icons, and a `MultipleEncoder` for three amounts on one knob |
+| PATCH | `BUTTON_BOTTOM` 0 | 1 | program change, send every value again, and a panic key (`momentary`) |
+| MUTE | `BUTTON_LEFT` 0 | 1 | a mute per track, with solo on ALT (`alt`) |
+| EQ | `BUTTON_TOP` 0 | 4 | three rows of knobs over the sends and pans, with the levels still in reach under them |
+| MASTER | `BUTTON_RIGHT` 0 | 2 | a strip of four knobs and four switches |
+| PADS | `BUTTON_BOTTOM` 0 | 1 | drum pads that send notes while held |
+| MORE | `BUTTON_LEFT` 0 | 7 | a second set of 24 knobs over the whole page |
+
+To place a menu:
+
+- Give it the first key of an edge, and the same key on every page for the same job.
+- Open it over what you can do without while you use it. The knobs it leaves uncovered keep working.
+- Keep one MIDI number per control and channel, menus included: a closed menu still follows MIDI.
+- A key of size 2 has arrows at its ends. Add `"hideArrows": true` when it does one thing.
+
 ## Rules
 
 KARL rejects a file that breaks the schema or one of these rules, or drops the control that breaks it:
@@ -786,6 +810,7 @@ Every key, from the schema.
 | `momentary` | boolean | Buttons: active only while held. |
 | `defaultActive` | boolean | Buttons: start active. |
 | `hideValue` | boolean | Do not print the value. |
+| `hideArrows` | boolean | Buttons of size 2: no arrows at the ends. For a key that does one thing. |
 | `linkToLabel` | boolean | Activate this control's label when pressed. |
 | `sendIfLabelDisabled` | boolean | Keep sending while the label is off. |
 | `inactive` | boolean | Drawn, but does nothing. |
