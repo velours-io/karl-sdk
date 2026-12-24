@@ -61,7 +61,10 @@ Building pages, not code? [`configs/`](configs/README.md) describes
   more adds a column of knobs (from the left or right) or a row (from the top or
   bottom), with the keys at both ends of it. `setItem` writes on any key it covers,
   `content()` holds what you draw for its knobs, `covers` and `coversKnob` say
-  what is the menu's now. It only draws: claim the keys and knobs and read them
+  what is the menu's now. Call `acted()` once a key of it has done its job: that
+  closes it, unless `Options::closeOnAction` is false (a menu of settings). Leave it
+  out for a grey key and for one that asks CONFIRM? first, and when it returns true
+  keep the rest of that press from the key that is back underneath. It only draws: claim the keys and knobs and read them
   as usual. Any KARL can run it. For controls that only send MIDI, OSC or Live
   values, KARL's own `Menu` control does this with no plugin
   (`configs/17-menus.json`), with the same look from the same header.

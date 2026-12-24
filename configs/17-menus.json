@@ -10,7 +10,7 @@
         { "id": "reso", "name": "Reso", "type": "Encoder", "link": ["ENCODER_ROW_0", 1], "color": "#3e9bf0", "min": 0, "max": 127, "value": 20, "midiEnabled": true, "midiType": "CC", "midiControl": 71 },
         { "id": "hold", "name": "HOLD", "type": "Button", "link": ["BUTTON_LEFT", 1], "color": "#f5a524", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 64 },
 
-        { "id": "fx-menu", "name": "FX", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 2, "color": "#2d2e34",
+        { "id": "fx-menu", "name": "FX", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 2, "color": "#2d2e34", "closeOnAction": false,
           "controls": [
             { "id": "chorus", "name": "CHORUS", "type": "Button", "link": ["BUTTON_LEFT", 1], "icon": ":random-smooth:", "color": "#6a5fd6", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 93 },
             { "id": "delay", "name": "DELAY", "type": "Button", "link": ["BUTTON_LEFT", 2], "icon": ":delay:", "color": "#46a758", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 94 },

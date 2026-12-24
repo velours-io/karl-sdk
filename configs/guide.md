@@ -142,6 +142,8 @@ A key in a menu can also have:
 - `icon`: an icon drawn with its name, `":trash:"`.
 - `alt`: a second job, with its own `id` and `name`. ALT and a press run its `onPress`, or step its value.
 
+A key in the menu closes it once it has done its job: an action runs, a switch changes, a `momentary` key is let go. With ALT the same goes for its second job. Knobs leave the menu open, and so do keys that step through a list or a range, and a hold too long to be a press. Set `"closeOnAction": false` on a menu whose keys are used several at a time, such as mutes, drum pads, or switches next to the knobs they go with: then only its own key closes it.
+
 `color` is the panel's colour and `name` what the key reads. The key shows a burger, then a cross and CLOSE while the menu is open. `icon` puts an icon of yours there for both, and `openName` a word in place of CLOSE. While a menu is open, the controls it covers are hidden and do nothing; the rest of the page works as usual. A page can have several menus, and opening one closes the other. Changing page closes them.
 
 <!-- example 17-menus -->
@@ -228,6 +230,7 @@ To place a menu:
 - Give it the first key of an edge, and the same key on every page for the same job.
 - Open it over what you can do without while you use it. The knobs it leaves uncovered keep working.
 - Keep one MIDI number per control and channel, menus included: a closed menu still follows MIDI.
+- Leave `closeOnAction` out for a menu of actions. The seven menus of switches and pads here set it to false.
 - A key of size 2 has arrows at its ends. Add `"hideArrows": true` when it does one thing.
 
 ## Rules

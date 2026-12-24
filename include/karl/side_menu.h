@@ -16,6 +16,7 @@
 //   _menu = std::make_unique<SideMenu>(host, root, options);
 //   _menu->setItem(2, {"CREATE", "", icons::plus()});
 //   _menu->setOpen(!_menu->isOpen()); // the opener's press
+//   _menu->acted();                   // a key of it did its job: it closes
 //   _menu->frame();                   // every Surface::frame
 #pragma once
 
@@ -153,6 +154,8 @@ namespace karl::sdk
             // Its render bins: this one and the three after, over the rest.
             // The menus of a page share them.
             int bin = 20;
+            // Whether acted() closes it. False for a menu of settings.
+            bool closeOnAction = true;
         };
 
         // KARL's panel: 4 rows of 6 knobs, eight keys down each side (two a
@@ -281,6 +284,20 @@ namespace karl::sdk
             {
                 _travel = open ? 1.0f : 0.0f;
             }
+        }
+
+        // A key of it did its job: call it after the job. Not for a knob, a
+        // grey key, or one that asks CONFIRM? first. True when that closed the
+        // menu: its keys have their own jobs back, so keep what is left of the
+        // press, its release, from them.
+        bool acted()
+        {
+            if (!_open || !_options.closeOnAction)
+            {
+                return false;
+            }
+            setOpen(false);
+            return true;
         }
 
         // Other bins than Options::bin, for a menu that opens over one still

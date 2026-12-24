@@ -44,7 +44,7 @@
         { "id": "sync", "name": "SYNC", "type": "Button", "link": ["BUTTON_LEFT", 3], "color": "#e5484d", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 36 },
         { "id": "hold", "name": "HOLD", "type": "Button", "link": ["BUTTON_RIGHT", 2], "color": "#f5a524", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 64 },
 
-        { "id": "fx-menu", "name": "FX", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 3, "color": "#2a2440",
+        { "id": "fx-menu", "name": "FX", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 3, "color": "#2a2440", "closeOnAction": false,
           "controls": [
             { "id": "chorus-on", "name": "CHORUS", "type": "Button", "link": ["BUTTON_LEFT", 1], "color": "#a78bfa", "icon": ":random-smooth:", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 50 },
             { "id": "delay-on", "name": "DELAY", "type": "Button", "link": ["BUTTON_LEFT", 2], "color": "#a78bfa", "icon": ":delay:", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 51 },
@@ -61,7 +61,7 @@
             { "id": "ping-pong", "name": "PING PONG", "type": "Button", "link": ["BUTTON_BOTTOM", 2], "color": "#a78bfa", "size": 2, "hideArrows": true, "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 60 }
           ] },
 
-        { "id": "arp-menu", "name": "ARP", "type": "Menu", "link": ["BUTTON_RIGHT", 0], "size": 2, "color": "#3a2a14", "icon": ":arp-up:", "openName": "DONE",
+        { "id": "arp-menu", "name": "ARP", "type": "Menu", "link": ["BUTTON_RIGHT", 0], "size": 2, "color": "#3a2a14", "closeOnAction": false, "icon": ":arp-up:", "openName": "DONE",
           "controls": [
             { "id": "arp-on", "name": "ON", "type": "Button", "link": ["BUTTON_RIGHT", 1], "color": "#f5a524", "icon": ":power:", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 61 },
             { "id": "arp-latch", "name": "LATCH", "type": "Button", "link": ["BUTTON_RIGHT", 2], "color": "#f5a524", "icon": ":lock:", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 62 },
@@ -74,7 +74,7 @@
             { "id": "arp-chance", "name": "Chance", "type": "Encoder", "link": ["ENCODER_ROW_3", 5], "color": "#f5a524", "min": 0, "max": 127, "value": 127, "midiEnabled": true, "midiType": "CC", "midiControl": 19 }
           ] },
 
-        { "id": "lfo-menu", "name": "LFO", "type": "Menu", "link": ["BUTTON_TOP", 0], "size": 2, "color": "#14323a",
+        { "id": "lfo-menu", "name": "LFO", "type": "Menu", "link": ["BUTTON_TOP", 0], "size": 2, "color": "#14323a", "closeOnAction": false,
           "controls": [
             { "id": "lfo-shape", "name": "SHAPE", "type": "Button", "link": ["BUTTON_TOP", 2], "size": 2, "list": true, "behavior": "LOOP", "color": "#2dc7b5", "min": 0, "max": 3, "value": 0, "valueItems": [":sine:", ":triangle:", ":saw:", ":square:"], "midiEnabled": true, "midiType": "CC", "midiControl": 102 },
             { "id": "lfo-target", "name": "TO", "type": "Button", "link": ["BUTTON_TOP", 4], "size": 2, "list": true, "behavior": "LOOP", "color": "#2dc7b5", "min": 0, "max": 3, "value": 1, "valueItems": ["PITCH", "FILTER", "AMP", "PAN"], "midiEnabled": true, "midiType": "CC", "midiControl": 103 },
@@ -126,7 +126,7 @@
         { "id": "lead-level", "name": "Lead", "type": "Encoder", "link": ["ENCODER_ROW_3", 4], "color": "#3e9bf0", "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 50 },
         { "id": "vox-level", "name": "Vox", "type": "Encoder", "link": ["ENCODER_ROW_3", 5], "color": "#a78bfa", "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 51 },
 
-        { "id": "mute-menu", "name": "MUTE", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 1, "color": "#2d2e34", "icon": ":mute:", "openName": "DONE",
+        { "id": "mute-menu", "name": "MUTE", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 1, "color": "#2d2e34", "closeOnAction": false, "icon": ":mute:", "openName": "DONE",
           "controls": [
             { "id": "drums-mute", "name": "DRUMS", "type": "Button", "link": ["BUTTON_LEFT", 1], "color": "#f5a524", "icon": ":mute:", "alt": { "id": "drums-solo", "name": "SOLO DRUMS", "color": "#3e9bf0", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 70 }, "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 60 },
             { "id": "bass-mute", "name": "BASS", "type": "Button", "link": ["BUTTON_LEFT", 2], "color": "#f5a524", "icon": ":mute:", "alt": { "id": "bass-solo", "name": "SOLO BASS", "color": "#3e9bf0", "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 71 }, "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 61 },
@@ -158,7 +158,7 @@
             { "id": "vox-low", "name": "Vox low", "type": "Encoder", "link": ["ENCODER_ROW_2", 5], "color": "#a78bfa", "min": 0, "max": 127, "value": 64, "centered": true, "midiEnabled": true, "midiType": "CC", "midiControl": 107 }
           ] },
 
-        { "id": "master-menu", "name": "MASTER", "type": "Menu", "link": ["BUTTON_RIGHT", 0], "size": 2, "color": "#33262b",
+        { "id": "master-menu", "name": "MASTER", "type": "Menu", "link": ["BUTTON_RIGHT", 0], "size": 2, "color": "#33262b", "closeOnAction": false,
           "controls": [
             { "id": "comp-on", "name": "COMP", "type": "Button", "link": ["BUTTON_RIGHT", 1], "color": "#e5484d", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 110 },
             { "id": "limiter-on", "name": "LIMITER", "type": "Button", "link": ["BUTTON_RIGHT", 2], "color": "#e5484d", "min": 0, "max": 127, "value": 127, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 111 },
@@ -201,7 +201,7 @@
         { "id": "tom-level", "name": "Tom level", "type": "Encoder", "link": ["ENCODER_ROW_3", 4], "color": "#3e9bf0", "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 50 },
         { "id": "perc-level", "name": "Perc level", "type": "Encoder", "link": ["ENCODER_ROW_3", 5], "color": "#a78bfa", "min": 0, "max": 127, "value": 100, "midiEnabled": true, "midiType": "CC", "midiControl": 51 },
 
-        { "id": "pads-menu", "name": "PADS", "type": "Menu", "link": ["BUTTON_BOTTOM", 0], "size": 1, "color": "#2d2e34",
+        { "id": "pads-menu", "name": "PADS", "type": "Menu", "link": ["BUTTON_BOTTOM", 0], "size": 1, "color": "#2d2e34", "closeOnAction": false,
           "controls": [
             { "id": "kick-pad", "name": "KICK", "type": "Button", "link": ["BUTTON_BOTTOM", 1], "color": "#e5484d", "momentary": true, "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "NOTE", "midiControl": 36, "velocity": 110 },
             { "id": "snare-pad", "name": "SNARE", "type": "Button", "link": ["BUTTON_BOTTOM", 2], "color": "#f5a524", "momentary": true, "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "NOTE", "midiControl": 38, "velocity": 110 },
@@ -211,7 +211,7 @@
             { "id": "perc-pad", "name": "PERC", "type": "Button", "link": ["BUTTON_BOTTOM", 6], "color": "#a78bfa", "momentary": true, "min": 0, "max": 127, "value": 0, "midiEnabled": true, "midiType": "NOTE", "midiControl": 37, "velocity": 110 }
           ] },
 
-        { "id": "more-menu", "name": "MORE", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 7, "color": "#26272e",
+        { "id": "more-menu", "name": "MORE", "type": "Menu", "link": ["BUTTON_LEFT", 0], "size": 7, "color": "#26272e", "closeOnAction": false,
           "controls": [
             { "id": "machine", "name": "KIT", "type": "Button", "link": ["BUTTON_LEFT", 2], "size": 2, "list": true, "behavior": "LOOP", "color": "#f5a524", "min": 0, "max": 3, "value": 0, "valueItems": ["808", "909", "707", "606"], "midiEnabled": true, "midiType": "CC", "midiControl": 80 },
             { "id": "kick-reverse", "name": "KICK REV", "type": "Button", "link": ["BUTTON_TOP", 0], "color": "#e5484d", "size": 2, "hideArrows": true, "min": 0, "max": 127, "value": 0, "valueItems": ["OFF", "ON"], "midiEnabled": true, "midiType": "CC", "midiControl": 81 },
