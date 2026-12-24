@@ -140,7 +140,8 @@ namespace karl::sdk
             // LEFT, RIGHT, TOP or BOTTOM: where it comes from.
             Edge edge = Edge::LEFT;
             // The key that opens and closes it, a slot of that edge, and its
-            // name ("NEW\nTRACK": on two lines), closed and open.
+            // name ("NEW\nTRACK": on two lines), closed and open. -1: none, the
+            // plugin opens and closes it its own way.
             int opener = 0;
             std::string name = "MENU";
             std::string openName = "CLOSE";
@@ -399,6 +400,8 @@ namespace karl::sdk
         static constexpr float LINE = 3;
         static constexpr float LINE_EDGE = 2;
         static constexpr float LINE_END = 5;
+        // A label beside it.
+        static constexpr float LINE_GAP = 2;
         // A list's dots and a wide key's arrows, as KARL's keys have them.
         static constexpr float DOT = 1.6f;
         static constexpr float DOTS_END = 8;
@@ -793,7 +796,8 @@ namespace karl::sdk
             }
             const float down = !icon ? 0 : twoLines ? LABEL_DOWN_TWO : LABEL_DOWN;
             key.label->setPosition(osg::Vec3(middle.x(), middle.y() - down, 0));
-            write(*key.label, label, SIDE_LABEL, box.width - 2 * MARGIN, color);
+            const float margin = key.item.line ? LINE_EDGE + LINE + LINE_GAP : MARGIN;
+            write(*key.label, label, SIDE_LABEL, box.width - 2 * margin, color);
         }
 
         // The icon beside the label, the two in the middle.
@@ -872,6 +876,10 @@ namespace karl::sdk
         // menu comes.
         void drawOpener(float shown)
         {
+            if (_options.opener < 0)
+            {
+                return;
+            }
             const osg::Vec4 on = _travel > 0 ? ink() : INK;
             const osg::Vec4 off = _travel > 0 ? grey() : GREY;
             const osg::Vec4 color = _openerEnabled ? on : off;

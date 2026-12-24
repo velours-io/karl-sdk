@@ -32,10 +32,11 @@ namespace osgText
 // Host::configKey, Plugin::manifest, surfaces placed by knob; 1.3: KARL's
 // own controls in a surface, OSC and SysEx in, edge scrolling,
 // Plugin::pages; 1.4: Live's object model through liveCall and liveWatch,
-// track meters through liveMeter; 1.5: Host::setKeyStyle, setKeySlide);
+// track meters through liveMeter; 1.5: Host::setKeyStyle, setKeySlide; 1.6:
+// Host::setPlainCorner);
 // a KARL older than a field leaves it unused, which the size checks make
 // safe.
-#define KARL_SDK_VERSION "1.5.0"
+#define KARL_SDK_VERSION "1.6.0"
 
 #if defined(_WIN32)
 #define KARL_PLUGIN_EXPORT extern "C" __declspec(dllexport)
@@ -263,6 +264,12 @@ namespace karl::sdk
         // Moves a claimed key's label sideways by `x` pixels, 0 its place: a
         // label sliding in from the screen's edge, a frame at a time.
         void (*setKeySlide)(const Host *host, int key, float x);
+
+        // Added in 1.6 (KARL 0.1.87). Check with KARL_HAS(host, setPlainCorner).
+        // The corner keys are ALT, and two of them held open KARL's config
+        // page. With `plain` a claimed corner is a key like the others while
+        // its page shows. Leave the user at least two that are ALT.
+        void (*setPlainCorner)(const Host *host, int key, bool plain);
     };
 
     // A Host field the running KARL has: it is inside the table KARL filled.

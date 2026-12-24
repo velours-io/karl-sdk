@@ -753,6 +753,7 @@ Every key, from the schema.
 | `id` | string or number | Project id. |
 | `name` | string | Project name. |
 | `plugins` | array | Integrations to run: ableton, karlmapper, or an installed extension by its name (totalmix, mkxl, stepsequencer, fleet-game...). |
+| `pluginSettings` | object | What the project sets for an extension as a whole, by the extension's name. Each of its controls gets these as keys of its own, and a key of the control's wins. The extension's manifest lists them: daw-suite has "transport", the keys of its bottom row (play, rec, metro, tap, session-rec, stop-clips, pin-view, undo, redo, song-loop, or null for an empty key). |
 | `defaultPage` | string | Id of the page the panel starts on. Empty: the first. |
 | `midiDefaults` | midiDefaults | Port and channel for controls that set none. |
 | `disabledEncoders` | array | Encoders to ignore entirely. |
