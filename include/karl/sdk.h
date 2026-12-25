@@ -36,7 +36,7 @@ namespace osgText
 // Host::setPlainCorner);
 // a KARL older than a field leaves it unused, which the size checks make
 // safe.
-#define KARL_SDK_VERSION "1.6.0"
+#define KARL_SDK_VERSION "1.6.1"
 
 #if defined(_WIN32)
 #define KARL_PLUGIN_EXPORT extern "C" __declspec(dllexport)
