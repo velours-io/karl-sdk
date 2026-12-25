@@ -242,6 +242,15 @@ hand in the JSON tab.
   whole-page control that lays out keys of its own (see fleet-game).
 - `fields`: options, `number`, `select` (with `options`), `toggle` or `text`,
   written into the control under their `name` with their `default`.
+- `settings`, optional and beside `controls`: options of the whole plugin in a
+  project, shown in its Extensions page. They are saved in the project's
+  `pluginSettings` under the plugin's name, and every control of the plugin
+  gets them as keys of its own config (KARL 0.1.87): give them names no field
+  has. One `type` for now, `keys`: a row of `slots` keys the user fills from
+  `options` (each a `value` and a `label`), saved as a list with `null` for an
+  empty key; `default`, the row without a choice; `fixed`, the names of the
+  keys after them the user cannot change; `presets`, buttons that set the whole
+  row, each with a `label` and a `value` (`null`: back to the default).
 
 ## Designing for the panel
 
@@ -263,7 +272,8 @@ hand in the JSON tab.
   (`KARL_SDK_VERSION` 1.1); `configKey`, the manifest and placing by knob need
   0.1.79 (1.2); KARL's controls in a surface, OSC and SysEx in, edge scrolling
   and `Plugin::pages` need 0.1.83 (1.3); Live's object model needs 0.1.85
-  (1.4); `setKeyStyle` and `setKeySlide` need 0.1.86 (1.5). An older KARL loads the plugin and
+  (1.4); `setKeyStyle` and `setKeySlide` need 0.1.86 (1.5); `setPlainCorner`
+  needs 0.1.87 (1.6). An older KARL loads the plugin and
   ignores what it lacks: check a 1.3 `Host` function with
   `KARL_HAS(host, addControl)` before calling it, and set `"minKarl"` in the
   manifest so the configurator says which KARL it needs.
